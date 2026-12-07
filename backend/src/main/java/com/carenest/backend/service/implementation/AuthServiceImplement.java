@@ -1,0 +1,94 @@
+package com.carenest.backend.service.implementation;
+
+import com.carenest.backend.dto.AuthResponseDto;
+import com.carenest.backend.dto.LoginRequestDto;
+import com.carenest.backend.dto.RegisterRequestDto;
+import com.carenest.backend.dto.UserSummaryDto;
+import com.carenest.backend.exception.BadRequestException;
+import com.carenest.backend.exception.ResourceNotFoundException;
+import com.carenest.backend.model.PatientProfile;
+import com.carenest.backend.model.Role;
+import com.carenest.backend.model.User;
+import com.carenest.backend.repository.PatientProfileRepository;
+import com.carenest.backend.repository.UserRepository;
+import com.carenest.backend.security.JwtService;
+import com.carenest.backend.security.SecurityUtils;
+import com.carenest.backend.security.UserPrincipal;
+import com.carenest.backend.service.AuthService;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthServiceImplement implements AuthService {
+
+    private final UserRepository userRepository;
+    private final PatientProfileRepository patientProfileRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+
+    public AuthServiceImplement(UserRepository userRepository,
+                                PatientProfileRepository patientProfileRepository,
+                                PasswordEncoder passwordEncoder,
+                                AuthenticationManager authenticationManager,
+                                JwtService jwtService) {
+        this.userRepository = userRepository;
+        this.patientProfileRepository = patientProfileRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
+    }
+
+    @Override
+    @Transactional
+    public AuthResponseDto registerPatient(RegisterRequestDto request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+            throw new BadRequestException("An account with this email already exists");
+        }
+
+        User user = new User();
+        user.setFullName(request.getFullName().trim());
+        user.setEmail(normalizedEmail);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPhone(request.getPhone());
+        user.setRole(Role.PATIENT);
+        user.setActive(true);
+
+        User saved = userRepository.save(user);
+
+        PatientProfile profile = new PatientProfile();
+        profile.setUser(saved);
+        patientProfileRepository.save(profile);
+
+        String token = jwtService.generateToken(new UserPrincipal(saved));
+        return new AuthResponseDto(token, UserSummaryDto.from(saved));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuthResponseDto login(LoginRequestDto request) {
+        Authentication auth = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail().trim(), request.getPassword())
+        );
+        UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
+        User user = userRepository.findById(principal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        String token = jwtService.generateToken(principal);
+        return new AuthResponseDto(token, UserSummaryDto.from(user));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserSummaryDto getCurrentUser() {
+        UserPrincipal principal = SecurityUtils.getCurrentUser();
+        User user = userRepository.findByEmailIgnoreCase(principal.getUsername())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return UserSummaryDto.from(user);
+    }
+}
