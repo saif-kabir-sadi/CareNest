@@ -8,6 +8,7 @@ import com.carenest.backend.exception.ForbiddenOperationException;
 import com.carenest.backend.exception.ResourceNotFoundException;
 import com.carenest.backend.model.DoctorProfile;
 import com.carenest.backend.model.DoctorSchedule;
+import com.carenest.backend.repository.AppointmentRepository;
 import com.carenest.backend.repository.DoctorProfileRepository;
 import com.carenest.backend.repository.DoctorScheduleRepository;
 import com.carenest.backend.service.DoctorScheduleService;
@@ -19,18 +20,23 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DoctorScheduleServiceImplement implements DoctorScheduleService {
 
     private final DoctorScheduleRepository scheduleRepository;
     private final DoctorProfileRepository doctorProfileRepository;
+    private final AppointmentRepository appointmentRepository;
 
     public DoctorScheduleServiceImplement(DoctorScheduleRepository scheduleRepository,
-                                          DoctorProfileRepository doctorProfileRepository) {
+                                          DoctorProfileRepository doctorProfileRepository,
+                                          AppointmentRepository appointmentRepository) {
         this.scheduleRepository = scheduleRepository;
         this.doctorProfileRepository = doctorProfileRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
     @Override
@@ -107,17 +113,24 @@ public class DoctorScheduleServiceImplement implements DoctorScheduleService {
         List<DoctorSchedule> blocks = scheduleRepository
                 .findByDoctorIdAndDayOfWeekAndActiveTrueOrderByStartTimeAsc(doctorId, date.getDayOfWeek());
 
+        Map<LocalTime, Integer> bookedMap = new HashMap<>();
+        for (Object[] row : appointmentRepository.countActiveBookingsPerSlot(doctorId, date)) {
+            bookedMap.put((LocalTime) row[0], ((Long) row[1]).intValue());
+        }
+
         List<AvailableSlotDto> slots = new ArrayList<>();
         for (DoctorSchedule block : blocks) {
             LocalTime cursor = block.getStartTime();
             while (!cursor.plusMinutes(block.getSlotDurationMinutes()).isAfter(block.getEndTime())) {
                 LocalTime slotEnd = cursor.plusMinutes(block.getSlotDurationMinutes());
+                int booked = bookedMap.getOrDefault(cursor, 0);
+                int capacity = block.getMaxPatientsPerSlot();
                 slots.add(new AvailableSlotDto(
                         cursor,
                         slotEnd,
-                        block.getMaxPatientsPerSlot(),
-                        0,
-                        true
+                        capacity,
+                        booked,
+                        booked < capacity
                 ));
                 cursor = slotEnd;
             }
