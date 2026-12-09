@@ -8,12 +8,15 @@ import com.carenest.backend.dto.PageResponseDto;
 import com.carenest.backend.dto.UserSummaryDto;
 import com.carenest.backend.exception.BadRequestException;
 import com.carenest.backend.exception.ResourceNotFoundException;
+import com.carenest.backend.model.AppointmentStatus;
 import com.carenest.backend.model.Hospital;
 import com.carenest.backend.model.Role;
 import com.carenest.backend.model.User;
+import com.carenest.backend.repository.AppointmentRepository;
 import com.carenest.backend.repository.DoctorProfileRepository;
 import com.carenest.backend.repository.DoctorScheduleRepository;
 import com.carenest.backend.repository.HospitalRepository;
+import com.carenest.backend.repository.LabReportRepository;
 import com.carenest.backend.repository.UserRepository;
 import com.carenest.backend.service.HospitalService;
 import org.springframework.cache.annotation.CacheEvict;
@@ -24,6 +27,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 @Service
 public class HospitalServiceImplement implements HospitalService {
 
@@ -31,17 +36,23 @@ public class HospitalServiceImplement implements HospitalService {
     private final UserRepository userRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final LabReportRepository labReportRepository;
     private final PasswordEncoder passwordEncoder;
 
     public HospitalServiceImplement(HospitalRepository hospitalRepository,
                                     UserRepository userRepository,
                                     DoctorProfileRepository doctorProfileRepository,
                                     DoctorScheduleRepository doctorScheduleRepository,
+                                    AppointmentRepository appointmentRepository,
+                                    LabReportRepository labReportRepository,
                                     PasswordEncoder passwordEncoder) {
         this.hospitalRepository = hospitalRepository;
         this.userRepository = userRepository;
         this.doctorProfileRepository = doctorProfileRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.labReportRepository = labReportRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -126,13 +137,19 @@ public class HospitalServiceImplement implements HospitalService {
         long activeDoctors = doctorProfileRepository.countByHospitalIdAndActiveTrue(hospitalId);
         long activeLabAssistants = userRepository.countByHospitalIdAndRoleAndActiveTrue(hospitalId, Role.LAB_ASSISTANT);
         long activeScheduleBlocks = doctorScheduleRepository.countByHospitalIdAndActiveTrue(hospitalId);
+        long todayAppointments = appointmentRepository.countByHospitalIdAndAppointmentDate(hospitalId, LocalDate.now());
+        long pendingAppointments = appointmentRepository.countByHospitalIdAndStatus(hospitalId, AppointmentStatus.PENDING);
+        long totalLabReports = labReportRepository.countByHospitalId(hospitalId);
 
         return new CommitteeOverviewDto(
                 hospital.getId(),
                 hospital.getName(),
                 activeDoctors,
                 activeLabAssistants,
-                activeScheduleBlocks
+                activeScheduleBlocks,
+                todayAppointments,
+                pendingAppointments,
+                totalLabReports
         );
     }
 
