@@ -1,0 +1,25 @@
+package com.carenest.backend.repository;
+
+import com.carenest.backend.model.LabReport;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface LabReportRepository extends JpaRepository<LabReport, Long> {
+
+    @EntityGraph(attributePaths = {"hospital", "patient", "uploadedBy", "appointment"})
+    Optional<LabReport> findWithDetailsById(Long id);
+
+    @EntityGraph(attributePaths = {"hospital", "patient", "uploadedBy", "appointment"})
+    Page<LabReport> findByPatientIdOrderByUploadedAtDesc(Long patientId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"hospital", "patient", "uploadedBy", "appointment"})
+    Page<LabReport> findByHospitalIdOrderByUploadedAtDesc(Long hospitalId, Pageable pageable);
+
+    long countByHospitalId(Long hospitalId);
+}
