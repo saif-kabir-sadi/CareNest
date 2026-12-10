@@ -14,9 +14,17 @@ CareNest is an optimized, full-stack multi-hospital healthcare management portal
 
 ## Tech Stack
 
-- **Backend**: Spring Boot 3.4, Java 21, Spring Security (JWT), Spring Data JPA, OpenPDF, Caffeine, SpringDoc OpenAPI
-- **Database**: PostgreSQL 17 (with H2 PostgreSQL compatibility mode for tests)
+- **Backend**: Spring Boot 3.4.5, Java 21, Spring Security (JWT), Spring Data JPA, OpenPDF, Caffeine, SpringDoc OpenAPI
+- **Database**: PostgreSQL 17 (with H2 PostgreSQL compatibility mode for tests & optional `dev-h2` local preview)
 - **Frontend**: React 19, Vite, Bootstrap 5, React Router, Axios
+
+## Quick Start
+
+1. Start PostgreSQL (`docker compose up -d postgres`) or use the optional `dev-h2` profile.
+2. Backend: `cd backend && .\mvnw.cmd spring-boot:run` (`http://localhost:8080`)
+3. Frontend: `cd frontend && npm install && npm run dev` (`http://localhost:5173`)
+
+See [Setup & Run Guide](docs/SETUP_GUIDE.md) for full details and seeded demo accounts.
 
 ## Documentation
 
@@ -24,3 +32,4 @@ CareNest is an optimized, full-stack multi-hospital healthcare management portal
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Database Schema](docs/DATABASE_SCHEMA.md)
 - [REST API Reference](docs/API_REFERENCE.md)
+- [Setup & Run Guide](docs/SETUP_GUIDE.md)
