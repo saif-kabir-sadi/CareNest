@@ -1,0 +1,57 @@
+:root {
+  --cn-navy: #0b3b60;
+  --cn-teal: #0e7490;
+  --cn-mint: #14b8a6;
+  --cn-surface: #f4f8fb;
+  --cn-card-border: #dbe7f0;
+}
+
+body {
+  background-color: var(--cn-surface);
+  color: #0f172a;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.cn-navbar {
+  background: linear-gradient(90deg, var(--cn-navy) 0%, var(--cn-teal) 100%);
+}
+
+.cn-hero {
+  background: linear-gradient(135deg, #0b3b60 0%, #0e7490 65%, #14b8a6 100%);
+  color: #ffffff;
+  border-radius: 1rem;
+}
+
+.cn-card {
+  border: 1px solid var(--cn-card-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cn-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(14, 116, 144, 0.12);
+}
+
+.cn-kpi {
+  border-left: 4px solid var(--cn-teal);
+  border-radius: 0.75rem;
+}
+
+.cn-slot-btn {
+  min-width: 118px;
+  font-size: 0.85rem;
+}
+
+.cn-care-box {
+  background-color: #ecfeff;
+  border: 1px solid #a5f3fc;
+  border-left: 4px solid var(--cn-teal);
+  border-radius: 0.65rem;
+}
+
+.cn-badge-soft-teal {
+  background-color: #cffafe;
+  color: #0e7490;
+}
