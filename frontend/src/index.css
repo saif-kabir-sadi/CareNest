@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-tertiary: var(--tertiary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* ==========================================================================
+   CareNest Clinical Studio — Strict Semantic Design Tokens (CampusMart Pattern)
+   Swiss-Architectural 8px Radius Discipline • Clinical Ivory + Teal + Deep Navy
+   ========================================================================== */
+:root {
+  --radius: 0.5rem;
+  --background: #F6FAFC;          /* Crisp Clinical Ivory-Mist */
+  --foreground: #0F1E2E;          /* Deep Clinical Slate */
+  --card: #FFFFFF;                /* Pure Surface */
+  --card-foreground: #0F1E2E;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F1E2E;
+  --primary: #0E7490;             /* CareNest Clinical Teal */
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8F2F6;           /* Soft Mist Surface */
+  --secondary-foreground: #102A43;/* Deep Clinical Navy */
+  --navy: #102A43;                /* Brand Secondary: Deep Clinical Navy */
+  --tertiary: #0B6B5E;            /* Emerald Clinical Accent */
+  --muted: #ECF4F8;               /* Muted Surface */
+  --muted-foreground: #52667A;    /* Muted Slate */
+  --accent: #D7F3FA;              /* Soft Aqua Highlight */
+  --accent-foreground: #0A4F63;   /* Accent Foreground */
+  --destructive: #C81E3A;
+  --destructive-foreground: #FFFFFF;
+  --border: #D5E4EC;              /* Clean Architectural Border */
+  --input: #C3D8E3;
+  --ring: #0E7490;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F1E2E;
+  --sidebar-border: #D5E4EC;
+  --sidebar-accent: #E6F6FA;
+}
+
+/* Executive Deep Clinical Navy Dark Mode */
+.dark {
+  --background: #0B1626;          /* Midnight Clinical Navy */
+  --foreground: #F4F9FC;          /* Crisp Ivory Ink */
+  --card: #112238;                /* Elevated Clinical Navy */
+  --card-foreground: #F4F9FC;
+  --popover: #162B47;
+  --popover-foreground: #F4F9FC;
+  --primary: #14B8A6;             /* High-Contrast Luminous Teal */
+  --primary-foreground: #071923;
+  --secondary: #182C46;
+  --secondary-foreground: #F4F9FC;
+  --navy: #102A43;
+  --tertiary: #2DD4BF;
+  --muted: #162942;
+  --muted-foreground: #A3BACD;
+  --accent: rgba(20, 184, 166, 0.18);
+  --accent-foreground: #99F6E4;
+  --destructive: #F43F5E;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(213, 228, 236, 0.16);
+  --input: rgba(213, 228, 236, 0.24);
+  --ring: #14B8A6;
+  --sidebar: #091220;
+  --sidebar-foreground: #F4F9FC;
+  --sidebar-border: rgba(213, 228, 236, 0.14);
+  --sidebar-accent: rgba(20, 184, 166, 0.16);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100vw;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Top Architectural Accent Bar (64% Clinical Navy / 36% Primary Teal) */
+.brand-accent-bar {
+  height: 3px;
+  background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 64%, var(--primary) 64%, var(--primary) 100%);
+}
+
+/* Sleek Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(82, 102, 122, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+/* Architectural Blueprint Grid Canvas */
+.bg-dot-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line, rgba(16, 42, 67, 0.055)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line, rgba(16, 42, 67, 0.055)) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.dark .bg-dot-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line, rgba(213, 228, 236, 0.06)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line, rgba(213, 228, 236, 0.06)) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Glass Surface Header */
+.glass-surface {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Smooth Circular Radial Theme Transition (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Crossfade fallback when View Transitions API is unavailable */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    fill 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
