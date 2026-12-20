@@ -1,0 +1,51 @@
+import {
+  Bell, Building2, CalendarDays, ClipboardList, FileText, FlaskConical, HeartPulse,
+  Hospital, LogIn, Stethoscope, Upload, UserPlus, Users, type LucideIcon,
+} from "lucide-react"
+
+export type Destination = { label: string; to: string; icon: LucideIcon; badge?: "unread" }
+
+export const roles = {
+  PATIENT: "Patient",
+  DOCTOR: "Doctor",
+  HOSPITAL_COMMITTEE: "Committee",
+  LAB_ASSISTANT: "Lab assistant",
+  PLATFORM_ADMIN: "Platform admin",
+}
+export type Role = keyof typeof roles
+
+export const directory = { label: "Find hospitals", to: "/", icon: Hospital }
+export const guestLinks: Destination[] = [
+  { label: "Sign in", to: "/login", icon: LogIn },
+  { label: "Register", to: "/register", icon: UserPlus },
+]
+
+export const navigation: Record<Role, Destination[]> = {
+  PATIENT: [
+    { label: "Appointments", to: "/patient", icon: CalendarDays },
+    { label: "Prescriptions", to: "/patient?tab=prescriptions", icon: FileText },
+    { label: "Lab reports", to: "/patient?tab=reports", icon: FlaskConical },
+    { label: "Health profile", to: "/patient?tab=profile", icon: HeartPulse },
+    { label: "Notifications", to: "/patient?tab=notifications", icon: Bell, badge: "unread" },
+  ],
+  DOCTOR: [
+    { label: "Patient queue", to: "/doctor", icon: ClipboardList },
+    { label: "Schedules", to: "/doctor?tab=schedules", icon: CalendarDays },
+    { label: "Issued prescriptions", to: "/doctor?tab=prescriptions", icon: FileText },
+  ],
+  HOSPITAL_COMMITTEE: [
+    { label: "Appointments", to: "/committee", icon: CalendarDays },
+    { label: "Doctors & schedules", to: "/committee?tab=doctors", icon: Stethoscope },
+    { label: "Lab assistants", to: "/committee?tab=lab", icon: Users },
+    { label: "Report audit", to: "/committee?tab=reports", icon: ClipboardList },
+  ],
+  LAB_ASSISTANT: [
+    { label: "Upload report", to: "/lab", icon: Upload },
+    { label: "Recent reports", to: "/lab#reports", icon: FlaskConical },
+  ],
+  PLATFORM_ADMIN: [
+    { label: "Register hospital", to: "/admin", icon: Building2 },
+    { label: "Committee accounts", to: "/admin#committee", icon: Users },
+    { label: "Hospitals", to: "/admin#hospitals", icon: Hospital },
+  ],
+}
