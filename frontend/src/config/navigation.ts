@@ -14,7 +14,7 @@ export const roles = {
 }
 export type Role = keyof typeof roles
 
-export const directory = { label: "Find hospitals", to: "/", icon: Hospital }
+export const directory: Destination = { label: "Find hospitals", to: "/", icon: Hospital }
 export const guestLinks: Destination[] = [
   { label: "Sign in", to: "/login", icon: LogIn },
   { label: "Register", to: "/register", icon: UserPlus },
