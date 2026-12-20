@@ -1,0 +1,35 @@
+@reference "../index.css";
+
+/* Keep existing page content usable inside the new shell during route migration. */
+@layer components {
+  main .container {
+    @apply mx-auto min-w-0 max-w-full break-words;
+    h1, h2, h3 { @apply text-2xl font-bold; }
+    h5, h6 { @apply font-semibold; }
+    .row { @apply grid min-w-0 gap-4; }
+    .row > * { @apply min-w-0; }
+    .d-flex { @apply flex min-w-0 flex-wrap items-center gap-2; }
+    .justify-content-between { @apply justify-between; }
+    .card, .cn-hero { @apply min-w-0 rounded-md border bg-card text-card-foreground shadow-sm; }
+    .small, .text-muted { @apply text-sm text-muted-foreground; }
+    .fw-bold { @apply font-bold; }
+    .fs-4 { @apply text-2xl; }
+    .table-responsive { @apply min-w-0 max-w-full overflow-x-auto; }
+    table { @apply w-full text-left text-sm; }
+    th, td { @apply border-b p-3; }
+    .btn { @apply max-w-full whitespace-normal inline-flex min-w-0 cursor-pointer items-center justify-center rounded-md border bg-secondary px-3 py-2 text-sm font-semibold text-secondary-foreground hover:bg-accent disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary/90; }
+    .form-control, .form-select { @apply block w-full min-w-0 rounded-md border border-input bg-background p-2 text-sm focus-visible:ring-2 focus-visible:ring-ring; }
+    .alert { @apply rounded-md border bg-muted p-3; }
+    .alert-danger { @apply text-destructive; }
+    .modal { @apply fixed inset-0 z-40 overflow-y-auto p-4; }
+    .modal-content { @apply mx-auto max-w-4xl rounded-md bg-card p-5; }
+    .btn-close::after { content: "×"; }
+    .row:has(> .col-6) { @apply sm:grid-cols-2; }
+    .row:has(> .col-md-3) { @apply grid-cols-2 lg:grid-cols-4; }
+    .col-12 { @apply col-span-full; }
+    .d-flex > * { @apply min-w-0; }
+    .row:has(> .col-md-6:only-child) { @apply mx-auto max-w-lg; }
+    .row:has(> .col-lg-4:first-child) { @apply lg:grid-cols-3; }
+  }
+}

@@ -173,7 +173,7 @@ export default function LabDashboard() {
 
         <div className="col-lg-7">
           <div className="card cn-card p-3">
-            <h5 className="fw-bold mb-3">Recently Uploaded Reports ({reports.length})</h5>
+            <h5 id="reports" className="fw-bold mb-3">Recently Uploaded Reports ({reports.length})</h5>
             <div className="table-responsive">
               <table className="table align-middle">
                 <thead>

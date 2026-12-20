@@ -1,10 +1,13 @@
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import api, { extractErrorMessage } from '../api/client';
 
 const DAYS = ['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 
 export default function CommitteeDashboard() {
-  const [tab, setTab] = useState('appointments');
+  const [params] = useSearchParams();
+  const requested = params.get('tab');
+  const tab = ["appointments","doctors","lab","reports"].includes(requested) ? requested : 'appointments';
   const [overview, setOverview] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [labAssistants, setLabAssistants] = useState([]);
@@ -136,18 +139,7 @@ export default function CommitteeDashboard() {
         </div>
       )}
 
-      <ul className="nav nav-pills mb-3 gap-1">
-        {[
-          ['appointments', 'Appointments'],
-          ['doctors', 'Doctors & Schedules'],
-          ['lab', 'Lab Assistants'],
-          ['reports', 'Uploaded Lab Reports'],
-        ].map(([k, label]) => (
-          <li className="nav-item" key={k}>
-            <button className={`nav-link ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>
-          </li>
-        ))}
-      </ul>
+
 
       {tab === 'appointments' && (
         <div className="card cn-card p-3">
