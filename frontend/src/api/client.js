@@ -18,9 +18,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 &&
+        error.config?.headers?.Authorization === `Bearer ${localStorage.getItem('carenest_token')}`) {
       localStorage.removeItem('carenest_token');
       localStorage.removeItem('carenest_user');
+      window.dispatchEvent(new Event('carenest:expired'));
     }
     return Promise.reject(error);
   }
