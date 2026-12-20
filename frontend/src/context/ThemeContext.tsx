@@ -11,6 +11,7 @@ const ThemeContext = createContext<{
 } | null>(null)
 
 function initialTheme(): ThemeMode {
+  if (typeof window === "undefined") return "light"
   try {
     const saved = localStorage.getItem(key)
     if (saved === "dark" || saved === "light") return saved
