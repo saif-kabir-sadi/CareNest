@@ -103,7 +103,7 @@ export default function AdminDashboard() {
 
         <div className="col-lg-6">
           <div className="card cn-card p-3 h-100">
-            <h5 className="fw-bold mb-3">Provision Hospital Committee Account</h5>
+            <h5 id="committee" className="fw-bold mb-3">Provision Hospital Committee Account</h5>
             <form onSubmit={handleCreateCommittee} className="row g-2">
               <div className="col-12">
                 <label className="form-label small fw-semibold">Target Hospital</label>
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="card cn-card p-3">
-        <h5 className="fw-bold mb-3">Registered Hospitals ({hospitals.length})</h5>
+        <h5 id="hospitals" className="fw-bold mb-3">Registered Hospitals ({hospitals.length})</h5>
         <div className="table-responsive">
           <table className="table align-middle">
             <thead>

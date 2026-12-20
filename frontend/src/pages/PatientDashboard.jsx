@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { downloadAuthenticatedFile, extractErrorMessage } from '../api/client';
@@ -19,7 +21,10 @@ const LAB_FLAG_BADGE = {
 };
 
 export default function PatientDashboard() {
-  const [tab, setTab] = useState('appointments');
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('tab');
+  const tab = ["appointments","prescriptions","reports","profile","notifications"].includes(requested) ? requested : 'appointments';
+  const queryClient = useQueryClient();
   const [appointments, setAppointments] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [labReports, setLabReports] = useState([]);
@@ -80,6 +85,7 @@ export default function PatientDashboard() {
 
   const handleMarkAllRead = async () => {
     await api.patch('/notifications/read-all');
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
     loadAll();
   };
 
@@ -129,24 +135,7 @@ export default function PatientDashboard() {
         </div>
       )}
 
-      <ul className="nav nav-pills mb-3 gap-1">
-        {[
-          ['appointments', 'Appointments', 'bi-calendar2-check'],
-          ['prescriptions', 'Prescriptions & Care', 'bi-file-medical'],
-          ['reports', 'Lab Reports', 'bi-file-earmark-medical'],
-          ['profile', 'Health Profile', 'bi-person-heart'],
-          ['notifications', 'Alerts', 'bi-bell'],
-        ].map(([key, label, icon]) => (
-          <li className="nav-item" key={key}>
-            <button
-              className={`nav-link ${tab === key ? 'active' : ''}`}
-              onClick={() => setTab(key)}
-            >
-              <i className={`bi ${icon} me-1`}></i>{label}
-            </button>
-          </li>
-        ))}
-      </ul>
+
 
       {loading ? (
         <div className="text-center py-5"><div className="spinner-border text-primary"></div></div>
@@ -194,7 +183,7 @@ export default function PatientDashboard() {
                             {a.hasPrescription && (
                               <button
                                 className="btn btn-sm btn-outline-primary ms-1"
-                                onClick={() => setTab('prescriptions')}
+                                onClick={() => setParams({ tab: 'prescriptions' })}
                               >
                                 View Rx
                               </button>

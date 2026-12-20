@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import api, { downloadAuthenticatedFile, extractErrorMessage } from '../api/client';
 import PrescriptionModal from '../components/PrescriptionModal';
@@ -5,7 +6,9 @@ import PrescriptionModal from '../components/PrescriptionModal';
 const DAYS = ['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 
 export default function DoctorDashboard() {
-  const [tab, setTab] = useState('appointments');
+  const [params] = useSearchParams();
+  const requested = params.get('tab');
+  const tab = ["appointments","schedules","prescriptions"].includes(requested) ? requested : 'appointments';
   const [profile, setProfile] = useState(null);
   const [appointments, setAppointments] = useState([]);
   const [schedules, setSchedules] = useState([]);
@@ -154,23 +157,7 @@ export default function DoctorDashboard() {
         </div>
       )}
 
-      <ul className="nav nav-pills mb-3 gap-1">
-        <li className="nav-item">
-          <button className={`nav-link ${tab === 'appointments' ? 'active' : ''}`} onClick={() => setTab('appointments')}>
-            Appointments Queue
-          </button>
-        </li>
-        <li className="nav-item">
-          <button className={`nav-link ${tab === 'schedules' ? 'active' : ''}`} onClick={() => setTab('schedules')}>
-            My Schedules
-          </button>
-        </li>
-        <li className="nav-item">
-          <button className={`nav-link ${tab === 'prescriptions' ? 'active' : ''}`} onClick={() => setTab('prescriptions')}>
-            Issued Prescriptions
-          </button>
-        </li>
-      </ul>
+
 
       {tab === 'appointments' && (
         <div className="card cn-card p-3">
