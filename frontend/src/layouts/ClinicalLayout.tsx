@@ -3,7 +3,7 @@ import { navigation, type Role } from "@/config/navigation"
 
 export function ClinicalLayout({ role }: { role: Role }) {
   const { search, hash } = useLocation()
-  const tab = new URLSearchParams(search).get("tab") ?? (role === "LAB_ASSISTANT" ? hash.slice(1) : "")
+  const tab = new URLSearchParams(search).get("tab") ?? (role === "LAB_ASSISTANT" || role === "PLATFORM_ADMIN" ? hash.slice(1) : "")
   if (tab) {
     const items = navigation[role]
     const target = items.find(item => item.to.endsWith("/" + tab))

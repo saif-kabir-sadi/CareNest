@@ -37,7 +37,7 @@ cd backend
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - Health Check: `http://localhost:8080/api/v1/health`
 
-## 3. Run React + Bootstrap Frontend
+## 3. Run React + Tailwind CSS Frontend
 
 ```bash
 cd frontend
