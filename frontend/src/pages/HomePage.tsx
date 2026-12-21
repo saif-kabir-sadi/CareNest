@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EmptyState } from "@/components/common/CommonKit"
 import { LandingHelp } from "./home/LandingHelp"
+import { SpecialtyDirectory } from "./home/SpecialtyDirectory"
+import "./home/landing.css"
 import { AccountSummary } from "./home/AccountSummary"
 import { CareJourney, LandingHero, LandingPortals } from "./home/LandingContent"
 
@@ -103,11 +105,14 @@ function HospitalDirectory() {
 }
 
 export default function HomePage() {
+  const hospitals = useCatalog<Page<Hospital>>("hospitals", { size: 50 })
   return (
     <div className="space-y-10 py-5 sm:space-y-12 sm:py-8">
       <LandingHero/>
       <AccountSummary/>
       <HospitalDirectory/>
+      <SpecialtyDirectory hospitals={hospitals.data?.content ?? []} pending={hospitals.isPending}
+        failed={hospitals.isError} retry={() => hospitals.refetch()}/>
       <CareJourney/>
       <LandingPortals/>
       <LandingHelp/>
