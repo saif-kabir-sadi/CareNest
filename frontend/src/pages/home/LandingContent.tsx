@@ -1,51 +1,12 @@
 import {
-  ArrowDown, ArrowRight, Building2, CalendarCheck, ClipboardList, FileText, FlaskConical, HeartPulse,
+  ArrowRight, Building2, CalendarCheck, ClipboardList, FileText, FlaskConical, HeartPulse,
   Search, Stethoscope,
 } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
-import { BubbleField, BubbleToggle, useHeroMotion } from "./HeroBubbles"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { getDashboardPathForRole, useAuth } from "@/context/AuthContext"
 import { roles, type Role } from "@/config/navigation"
-
-export function LandingHero() {
-  const { user } = useAuth()
-  const heroMotion = useHeroMotion()
-  return (
-    <section className="grid min-w-0 overflow-hidden rounded-md border bg-[#edf5ef] dark:bg-[#132b2b] md:grid-cols-[1.02fr_1fr]" aria-labelledby="home-title">
-      <div className="relative isolate flex min-w-0 flex-col justify-center px-6 py-9 sm:px-10 sm:py-12 md:px-6 lg:px-10 xl:px-14 xl:py-16">
-        <BubbleField enabled={heroMotion.enabled}/>
-        <div className="relative min-w-0">
-          <p className="mb-5 flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[#096454] uppercase dark:text-teal-300">
-            <HeartPulse className="size-4 shrink-0" aria-hidden="true"/> Multi-hospital care in Bangladesh
-          </p>
-          <h1 id="home-title" className="max-w-xl scroll-mt-24 text-[2.55rem] leading-[1.06] font-extrabold tracking-[-0.05em] text-[#102b28] sm:text-[3.7rem] md:text-[2.75rem] lg:text-[3.7rem] xl:text-[4.25rem] dark:text-white">
-            Find care.<br/> <span className="text-[#096454] dark:text-teal-300">Stay connected.</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-[#3e5554] lg:text-lg dark:text-slate-200">
-            Find a hospital, book a doctor's appointment, and access your prescriptions and lab reports from one account.
-          </p>
-          <div className="mt-7 flex min-w-0 flex-wrap gap-2.5">
-            <Button asChild size="lg" className="bg-[#096454] text-white hover:bg-[#084d40]">
-              <a href="#hospitals">Find a hospital <ArrowDown aria-hidden="true"/></a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="bg-card">
-              {user ? <a href="#your-care">Your account <ArrowRight aria-hidden="true"/></a> :
-                <a href="#how-it-works">How it works <ArrowRight aria-hidden="true"/></a>}
-            </Button>
-          </div>
-          {heroMotion.canToggle && <BubbleToggle enabled={heroMotion.enabled} onToggle={heroMotion.toggle}/>}
-        </div>
-      </div>
-      <figure className="relative m-0 min-w-0 overflow-hidden bg-[#c5d6ce]">
-        <img className="aspect-[4/3] h-full w-full object-cover md:absolute md:inset-0 md:aspect-auto"
-          src={import.meta.env.BASE_URL + "care-consultation.webp"} width={1200} height={900} fetchPriority="high"
-          alt="A doctor talks with a patient in a consultation room"/>
-      </figure>
-    </section>
-  )
-}
 
 const steps = [
   {
@@ -66,8 +27,8 @@ export function CareJourney() {
   const reducedMotion = useReducedMotion()
   return (
     <section id="how-it-works" className="scroll-mt-24 space-y-5" aria-labelledby="journey-title">
-      <header className="max-w-2xl space-y-2">
-        <h2 id="journey-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">From the first search to your follow-up</h2>
+      <header className="mx-auto max-w-2xl space-y-3 text-center">
+        <h2 id="journey-title" className="landing-title">From the first search to your follow-up</h2>
         <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">See what to do before, during, and after your visit.</p>
       </header>
       <ol className="grid min-w-0 gap-4 md:grid-cols-3">
@@ -75,9 +36,9 @@ export function CareJourney() {
           <motion.li key={title} initial={reducedMotion ? false : { y: 10, opacity: 0.8 }}
             whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, amount: 0.25 }}
             transition={reducedMotion ? { duration: 0 } : { duration: 0.28, delay: index * 0.07 }}
-            className="relative flex min-w-0 flex-col gap-4 rounded-md border border-l-[3px] border-l-primary/55 bg-card p-5 shadow-sm sm:p-6">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <div className={`grid size-11 shrink-0 place-items-center rounded-md ${theme}`}>
+            className="flex min-w-0 flex-col items-center gap-4 rounded-md border bg-card p-5 text-center shadow-sm sm:p-7">
+            <div className="flex min-w-0 flex-col items-center gap-3">
+              <div className={`grid size-12 shrink-0 place-items-center rounded-full ${theme}`}>
                 <Icon className="size-5" aria-hidden="true"/>
               </div>
               <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground">STEP {index + 1}</span>
@@ -89,7 +50,7 @@ export function CareJourney() {
           </motion.li>
         ))}
       </ol>
-      <Button asChild variant="outline" className="bg-card"><a href="#hospitals">Explore hospitals <ArrowRight aria-hidden="true"/></a></Button>
+
     </section>
   )
 }
@@ -108,7 +69,7 @@ export function LandingPortals() {
     <section id="portals" className="scroll-mt-24" aria-labelledby="portals-title">
       <div className="mb-5 flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="portals-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">CareNest portals</h2>
+          <h2 id="portals-title" className="landing-title">CareNest portals</h2>
           <p className="mt-2 text-sm text-muted-foreground">Each account opens the workspace for its role.</p>
         </div>
         <Button asChild variant="outline">
