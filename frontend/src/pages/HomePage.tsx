@@ -7,18 +7,20 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EmptyState } from "@/components/common/CommonKit"
-import { LandingHelp } from "./home/LandingHelp"
-import { SpecialtyDirectory } from "./home/SpecialtyDirectory"
-import "./home/landing.css"
+import { LandingFooter, LandingHelp } from "./home/LandingHelp"
 import { AccountSummary } from "./home/AccountSummary"
-import { CareJourney, LandingHero, LandingPortals } from "./home/LandingContent"
+import { CareJourney, LandingPortals } from "./home/LandingContent"
+import { EditorialHero } from "./home/EditorialHero"
+import { SpecialtyDirectory } from "./home/SpecialtyDirectory"
+import { CareAfterVisit } from "./home/CareAfterVisit"
+import "./home/landing.css"
 
 const cities = ["", "Dhaka", "Chattogram", "Sylhet", "Rajshahi"]
 
 function HospitalCard({ hospital }: { hospital: Hospital }) {
   const specialties = useCatalog<string[]>("hospitals/" + hospital.id + "/specializations")
   return (
-    <article className="flex min-w-0 flex-col gap-4 rounded-md border bg-card p-5 transition-colors hover:border-primary/45">
+    <article className="flex min-w-0 flex-col gap-4 rounded-md border bg-card p-5 shadow-sm transition-colors hover:border-primary/45 sm:p-6">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
           <HospitalIcon className="size-5" aria-hidden="true"/>
@@ -29,7 +31,7 @@ function HospitalCard({ hospital }: { hospital: Hospital }) {
         <h3 className="break-words text-xl font-bold">{hospital.name}</h3>
         <p className="mt-2 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
           <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true"/>
-          <span className="min-w-0 break-words">{[hospital.address, hospital.city].filter(Boolean).join(" � ")}</span>
+          <span className="min-w-0 break-words">{[hospital.address, hospital.city].filter(Boolean).join(" · ")}</span>
         </p>
       </div>
       {hospital.description && <p className="break-words text-sm leading-relaxed text-muted-foreground">{hospital.description}</p>}
@@ -65,10 +67,10 @@ function HospitalDirectory() {
   }
 
   return (
-    <section id="hospitals" className="min-w-0 scroll-mt-24 space-y-4" aria-labelledby="hospitals-title">
+    <section id="hospitals" className="min-w-0 scroll-mt-24 space-y-5" aria-labelledby="hospitals-title">
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="hospitals-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">Find a hospital</h2>
+          <h2 id="hospitals-title" className="landing-title">Find a hospital</h2>
           <p className="mt-2 text-sm text-muted-foreground">Check specialties and doctor schedules before booking a visit.</p>
         </div>
         {data && !filtering && <output className="text-sm font-semibold text-muted-foreground">
@@ -91,7 +93,7 @@ function HospitalDirectory() {
         !data?.content.length ? <EmptyState title="No matching hospitals" description="Try a different hospital name or city."
           actions={(search || city) && <Button variant="outline" onClick={reset}>Clear filters</Button>}/> :
         <>
-          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {data.content.map(hospital => <HospitalCard key={hospital.id} hospital={hospital}/>)}
           </div>
           {data.totalPages > 1 && <nav aria-label="Hospital pages" className="flex flex-wrap items-center justify-center gap-3">
@@ -107,15 +109,23 @@ function HospitalDirectory() {
 export default function HomePage() {
   const hospitals = useCatalog<Page<Hospital>>("hospitals", { size: 50 })
   return (
-    <div className="space-y-10 py-5 sm:space-y-12 sm:py-8">
-      <LandingHero/>
-      <AccountSummary/>
-      <HospitalDirectory/>
+    <div className="landing-page">
+      <EditorialHero hospitalCount={hospitals.data?.totalElements}/>
+      <div className="landing-container empty:hidden pt-6"><AccountSummary/></div>
+      <div className="landing-band landing-band--paper landing-section">
+        <div className="landing-container"><CareJourney/></div>
+      </div>
+      <CareAfterVisit/>
       <SpecialtyDirectory hospitals={hospitals.data?.content ?? []} pending={hospitals.isPending}
         failed={hospitals.isError} retry={() => hospitals.refetch()}/>
-      <CareJourney/>
-      <LandingPortals/>
+      <div className="landing-band landing-band--paper landing-section">
+        <div className="landing-container"><HospitalDirectory/></div>
+      </div>
+      <div className="landing-band landing-band--cool">
+        <div className="landing-container py-10 sm:py-14"><LandingPortals/></div>
+      </div>
       <LandingHelp/>
+      <LandingFooter/>
     </div>
   )
 }
