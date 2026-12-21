@@ -11,7 +11,6 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const HospitalDetailPage = lazy(() => import('./pages/HospitalDetailPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const CommitteeDashboard = lazy(() => import('./pages/CommitteeDashboard'));
 const LabDashboard = lazy(() => import('./pages/LabDashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
@@ -25,8 +24,13 @@ const Queue = lazy(() => import("@/pages/doctor/Queue"))
 const Schedules = lazy(() => import("@/pages/doctor/Schedules"))
 const Consult = lazy(() => import("@/pages/doctor/Consult"))
 
+const CommitteeOverview = lazy(() => import("@/pages/committee/Overview"))
+const CommitteeAppointments = lazy(() => import("@/pages/committee/Appointments"))
+const CommitteeDoctors = lazy(() => import("@/pages/committee/Doctors"))
+const LabStaff = lazy(() => import("@/pages/committee/Staff"))
+const ReportAudit = lazy(() => import("@/pages/committee/Audit"))
+
 const portals = {
-  HOSPITAL_COMMITTEE: CommitteeDashboard,
   LAB_ASSISTANT: LabDashboard,
   PLATFORM_ADMIN: AdminDashboard,
 }
@@ -56,6 +60,13 @@ export default function App() {
               <Route path="schedules" element={<Schedules/>}/>
               <Route path="prescriptions" element={<Prescriptions/>}/>
               <Route path="consult/:id" element={<Consult/>}/>
+            </Route>
+            <Route path="/committee" element={<ProtectedRoute role="HOSPITAL_COMMITTEE"><ClinicalLayout role="HOSPITAL_COMMITTEE"/></ProtectedRoute>}>
+              <Route index element={<CommitteeOverview/>}/>
+              <Route path="appointments" element={<CommitteeAppointments/>}/>
+              <Route path="doctors" element={<CommitteeDoctors/>}/>
+              <Route path="lab" element={<LabStaff/>}/>
+              <Route path="reports" element={<ReportAudit/>}/>
             </Route>
             {(Object.keys(portals) as (keyof typeof portals)[]).map(role => {
               const Page = portals[role]

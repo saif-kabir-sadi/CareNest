@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { navigation } from "@/config/navigation"
 
-export function ClinicalLayout({ role }: { role: "PATIENT" | "DOCTOR" }) {
+export function ClinicalLayout({ role }: { role: "PATIENT" | "DOCTOR" | "HOSPITAL_COMMITTEE" }) {
   const { search } = useLocation()
   const tab = new URLSearchParams(search).get("tab")
   if (tab) {
