@@ -46,8 +46,8 @@ export const navigation: Record<Role, Destination[]> = {
     { label: "Recent reports", to: "/lab/reports", icon: FlaskConical },
   ],
   PLATFORM_ADMIN: [
-    { label: "Register hospital", to: "/admin", icon: Building2 },
-    { label: "Committee accounts", to: "/admin#committee", icon: Users },
-    { label: "Hospitals", to: "/admin#hospitals", icon: Hospital },
+    { label: "Network overview", to: "/admin", icon: Building2 },
+    { label: "Committee accounts", to: "/admin/committee", icon: Users },
+    { label: "Hospitals", to: "/admin/hospitals", icon: Hospital },
   ],
 }

@@ -4,14 +4,11 @@ import { ClinicalLayout } from "@/layouts/ClinicalLayout"
 import { PublicLayout } from "@/layouts/PublicLayout"
 import { PortalLayout } from "@/layouts/PortalLayout"
 import { ProtectedRoute } from "@/layouts/ProtectedRoute"
-import { navigation } from "@/config/navigation"
-import "./layouts/existing-pages.css"
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const HospitalDetailPage = lazy(() => import('./pages/HospitalDetailPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 const Overview = lazy(() => import("@/pages/patient/Overview"))
 const Appointments = lazy(() => import("@/pages/patient/Appointments"))
@@ -32,9 +29,9 @@ const ReportAudit = lazy(() => import("@/pages/committee/Audit"))
 const UploadReport = lazy(() => import("@/pages/lab/Upload"))
 const LabReports = lazy(() => import("@/pages/lab/Reports"))
 
-const portals = {
-  PLATFORM_ADMIN: AdminDashboard,
-}
+const AdminOverview = lazy(() => import("@/pages/admin/Overview"))
+const AdminHospitals = lazy(() => import("@/pages/admin/Hospitals"))
+const AdminCommittee = lazy(() => import("@/pages/admin/Committee"))
 
 export default function App() {
   return (
@@ -73,11 +70,11 @@ export default function App() {
               <Route index element={<UploadReport/>}/>
               <Route path="reports" element={<LabReports/>}/>
             </Route>
-            {(Object.keys(portals) as (keyof typeof portals)[]).map(role => {
-              const Page = portals[role]
-              return <Route key={role} path={navigation[role][0].to}
-                element={<ProtectedRoute role={role}><Page /></ProtectedRoute>} />
-            })}
+            <Route path="/admin" element={<ProtectedRoute role="PLATFORM_ADMIN"><ClinicalLayout role="PLATFORM_ADMIN"/></ProtectedRoute>}>
+              <Route index element={<AdminOverview/>}/>
+              <Route path="hospitals" element={<AdminHospitals/>}/>
+              <Route path="committee" element={<AdminCommittee/>}/>
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
