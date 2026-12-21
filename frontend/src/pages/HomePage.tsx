@@ -1,65 +1,114 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { ArrowRight, MapPin, Phone } from "lucide-react"
-import { motion, useReducedMotion } from "motion/react"
+import { ArrowUpRight, Clock3, Hospital as HospitalIcon, MapPin, Phone, Search } from "lucide-react"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useCatalog, type Hospital, type Page } from "@/lib/catalog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { CountUp, SpotlightCard } from "@/components/effects/ReactBitsEffects"
-import { CareNestHospitalIllustration } from "@/components/brand/CareNestBrand"
 import { EmptyState } from "@/components/common/CommonKit"
+import { AccountSummary } from "./home/AccountSummary"
+import { CareJourney, LandingHero, PortalsAndFooter } from "./home/LandingContent"
+
+const cities = ["", "Dhaka", "Chattogram", "Sylhet", "Rajshahi"]
 
 function HospitalCard({ hospital }: { hospital: Hospital }) {
   const specialties = useCatalog<string[]>("hospitals/" + hospital.id + "/specializations")
-  const reduced = useReducedMotion()
-  return <motion.article whileHover={reduced ? undefined : { y: -3 }} className="min-w-0">
-    <SpotlightCard className="flex h-full min-w-0 flex-col gap-3 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2"><Badge variant="secondary">{hospital.city}</Badge>
-        {hospital.emergencyAvailable && <Badge variant="destructive">24/7 emergency</Badge>}</div>
-      <h2 className="break-words text-xl font-bold">{hospital.name}</h2>
-      <p className="flex gap-2 text-sm text-muted-foreground"><MapPin size={16} className="shrink-0"/>{hospital.address}</p>
-      {hospital.description && <p className="break-words text-sm">{hospital.description}</p>}
-      <div className="flex flex-wrap gap-1">{specialties.data?.map(name => <Badge className="max-w-full truncate" key={name} variant="outline">{name}</Badge>)}</div>
-      <a className="flex items-center gap-2 text-sm" href={"tel:" + hospital.phone}><Phone size={14}/>{hospital.phone}</a>
-      <Button asChild className="mt-auto"><Link to={"/hospitals/" + hospital.id}>Doctors & schedules <ArrowRight /></Link></Button>
-    </SpotlightCard>
-  </motion.article>
+  return (
+    <article className="flex min-w-0 flex-col gap-4 rounded-md border bg-card p-5 transition-colors hover:border-primary/45">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
+          <HospitalIcon className="size-5" aria-hidden="true"/>
+        </span>
+        {hospital.emergencyAvailable && <Badge variant="success"><Clock3 className="size-3" aria-hidden="true"/>24/7 emergency</Badge>}
+      </div>
+      <div className="min-w-0">
+        <h3 className="break-words text-xl font-bold">{hospital.name}</h3>
+        <p className="mt-2 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true"/>
+          <span className="min-w-0 break-words">{[hospital.address, hospital.city].filter(Boolean).join(" · ")}</span>
+        </p>
+      </div>
+      {hospital.description && <p className="break-words text-sm leading-relaxed text-muted-foreground">{hospital.description}</p>}
+      {!!specialties.data?.length && <div className="flex min-w-0 flex-wrap gap-1.5">
+        {specialties.data.slice(0, 4).map(name => <Badge className="max-w-full truncate" key={name} variant="secondary">{name}</Badge>)}
+        {specialties.data.length > 4 && <Badge variant="outline">+{specialties.data.length - 4} more</Badge>}
+      </div>}
+      <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-3 border-t pt-3">
+        <Link to={"/hospitals/" + hospital.id} className="inline-flex min-w-0 items-center gap-1.5 text-sm font-bold text-primary hover:underline">
+          Doctors & schedules <ArrowUpRight className="size-4 shrink-0" aria-hidden="true"/>
+        </Link>
+        {hospital.phone && <a className="inline-flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-primary"
+          href={"tel:" + hospital.phone} aria-label={"Call " + hospital.name + " at " + hospital.phone}>
+          <Phone className="size-3.5 shrink-0" aria-hidden="true"/><span className="break-all">{hospital.phone}</span>
+        </a>}
+      </div>
+    </article>
+  )
 }
 
-export default function HomePage() {
+function HospitalDirectory() {
   const [search, setSearch] = useState("")
   const [city, setCity] = useState("")
   const [page, setPage] = useState(0)
   const query = useDebounce(search.trim())
   const results = useCatalog<Page<Hospital>>("hospitals", { city, search: query, page, size: 9 })
   const data = results.data
-  return <div className="space-y-7 py-6">
-    <section className="grid min-w-0 items-center gap-4 overflow-hidden rounded-md bg-[#102a43] px-6 py-8 text-white md:grid-cols-[3fr_2fr] md:px-10">
-      <div><h1 className="max-w-lg text-4xl font-bold tracking-tight lg:text-5xl">Find your hospital and book a visit</h1>
-        <p className="mt-4 max-w-lg text-slate-200">Compare specialties, check chamber hours and reserve an appointment with your doctor.</p>
-      </div><CareNestHospitalIllustration variant="dark" className="mx-auto max-w-xs md:max-w-md" />
+  const filtering = query !== search.trim()
+  function reset() {
+    setSearch("")
+    setCity("")
+    setPage(0)
+  }
+
+  return (
+    <section id="hospitals" className="min-w-0 scroll-mt-24 space-y-4" aria-labelledby="hospitals-title">
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="hospitals-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">Find a hospital</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Check specialties and doctor schedules before booking a visit.</p>
+        </div>
+        {data && !filtering && <output className="text-sm font-semibold text-muted-foreground">
+          {data.totalElements} {data.totalElements === 1 ? "hospital" : "hospitals"} found
+        </output>}
+      </div>
+      <div className="grid min-w-0 items-center gap-3 rounded-md border bg-card p-3 lg:grid-cols-[minmax(16rem,1fr)_auto]">
+        <div className="relative min-w-0">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"/>
+          <Input aria-label="Search hospitals" type="search" className="h-10 pl-9" placeholder="Search by hospital name or address" value={search}
+            onChange={event => { setSearch(event.target.value); setPage(0) }}/>
+        </div>
+        <div aria-label="Filter by city" role="group" className="flex min-w-0 flex-wrap gap-1">
+          {cities.map(place => <Button key={place} size="sm" variant={city === place ? "secondary" : "ghost"}
+            aria-pressed={city === place} onClick={() => { setCity(place); setPage(0) }}>{place || "All cities"}</Button>)}
+        </div>
+      </div>
+      {(filtering || results.isPending) ? <p role="status" className="text-sm text-muted-foreground">Searching hospitals…</p> :
+        results.isError ? <EmptyState title="Could not load hospitals" actions={<Button onClick={() => results.refetch()}>Retry</Button>}/> :
+        !data?.content.length ? <EmptyState title="No matching hospitals" description="Try a different hospital name or city."
+          actions={(search || city) && <Button variant="outline" onClick={reset}>Clear filters</Button>}/> :
+        <>
+          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {data.content.map(hospital => <HospitalCard key={hospital.id} hospital={hospital}/>)}
+          </div>
+          {data.totalPages > 1 && <nav aria-label="Hospital pages" className="flex flex-wrap items-center justify-center gap-3">
+            <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button>
+            <span className="text-sm">{page + 1} / {data.totalPages}</span>
+            <Button variant="outline" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
+          </nav>}
+        </>}
     </section>
-    <section aria-label="Hospital filters" className="grid min-w-0 gap-3 rounded-md border bg-card p-4">
-      <Input aria-label="Search hospitals" type="search" placeholder="Search hospitals" value={search}
-        onChange={event => { setSearch(event.target.value); setPage(0) }}/>
-      <div className="flex min-w-0 flex-wrap gap-2">{["", "Dhaka", "Chattogram", "Sylhet", "Rajshahi"].map(place =>
-        <Button key={place} size="sm" variant={city === place ? "default" : "outline"} aria-pressed={city === place}
-          onClick={() => { setCity(place); setPage(0) }}>{place || "All cities"}</Button>)}</div>
-    </section>
-    {data && <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-      <h2 className="text-2xl font-bold"><CountUp value={data.totalElements}/> hospitals found</h2>
-      <p className="text-sm text-muted-foreground"><CountUp value={data.content.filter(h => h.emergencyAvailable).length}/> with 24/7 emergency on this page</p>
-    </div>}
-    {results.isPending && <p role="status">Loading hospitals…</p>}
-    {results.isError && <EmptyState title="Could not load hospitals" actions={<Button onClick={() => results.refetch()}>Retry</Button>}/>}
-    {data && !data.content.length && <EmptyState title="No matching hospitals" description="Try a different name or city."/>}
-    <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">{data?.content.map(hospital => <HospitalCard key={hospital.id} hospital={hospital}/>)}</div>
-    {data && data.totalPages > 1 && <nav aria-label="Hospital pages" className="flex items-center justify-center gap-3">
-      <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button>
-      {page + 1} / {data.totalPages}
-      <Button variant="outline" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
-    </nav>}
-  </div>
+  )
+}
+
+export default function HomePage() {
+  return (
+    <div className="space-y-10 py-5 sm:space-y-12 sm:py-8">
+      <LandingHero/>
+      <AccountSummary/>
+      <HospitalDirectory/>
+      <CareJourney/>
+      <PortalsAndFooter/>
+    </div>
+  )
 }
