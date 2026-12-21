@@ -10,7 +10,7 @@ export interface Visit {
   status: string; symptoms: string; hasPrescription: boolean
 }
 export interface Report {
-  id: number; testName: string; hospitalName: string; resultSummary: string; referenceRange: string
+  id: number; patientName: string; testName: string; hospitalName: string; resultSummary: string; referenceRange: string
   statusFlag: string; contentType: string; fileName: string; testCategory: string
 }
 export interface Medication { name: string; dosage: string; frequency: string; duration: string; instruction: string }

@@ -23,15 +23,15 @@ function Scan({ report, path, close }: { report: Report; path: string; close: ()
   return <QueryState query={query}><ImagePreviewModal src={src} title={report.testName} onClose={close}/></QueryState>
 }
 
-export function ReportTable({ reports, role }: { reports: Report[]; role: "patient" | "doctor" }) {
+export function ReportTable({ reports, role }: { reports: Report[]; role: "patient" | "doctor" | "lab" }) {
   const [scan, setScan] = useState<Report | null>(null)
-  const path = (id: number) => "/" + role + "/lab-reports/" + id + "/download"
+  const path = (id: number) => (role === "lab" ? "/lab/reports/" : "/" + role + "/lab-reports/") + id + "/download"
   if (!reports.length) return <p className="text-sm text-muted-foreground">No lab reports on file.</p>
   return <>
-    <RecordsTable columns={["Test", "Hospital", "Findings", "Status", "File"]}>{reports.map(report =>
+    <RecordsTable columns={["Test", role === "lab" ? "Patient" : "Hospital", "Findings", "Status", "File"]}>{reports.map(report =>
       <TableRow key={report.id}><TableCell><strong>{report.testName}</strong><p>{report.testCategory}</p></TableCell>
-        <TableCell>{report.hospitalName}</TableCell><TableCell>{report.resultSummary || "—"}
-          {report.referenceRange && <p>Reference range · {report.referenceRange}</p>}</TableCell>
+        <TableCell>{role === "lab" ? report.patientName : report.hospitalName}</TableCell><TableCell>{report.resultSummary || "-"}
+          {report.referenceRange && <p>Reference range � {report.referenceRange}</p>}</TableCell>
         <TableCell><StatusBadge status={report.statusFlag}/></TableCell>
         <TableCell><div className="flex flex-wrap gap-2">
           {(/image\/(png|jpeg)/i.test(report.contentType) || /\.(png|jpe?g)$/i.test(report.fileName)) &&

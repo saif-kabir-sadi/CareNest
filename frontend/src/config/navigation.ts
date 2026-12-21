@@ -43,7 +43,7 @@ export const navigation: Record<Role, Destination[]> = {
   ],
   LAB_ASSISTANT: [
     { label: "Upload report", to: "/lab", icon: Upload },
-    { label: "Recent reports", to: "/lab#reports", icon: FlaskConical },
+    { label: "Recent reports", to: "/lab/reports", icon: FlaskConical },
   ],
   PLATFORM_ADMIN: [
     { label: "Register hospital", to: "/admin", icon: Building2 },
