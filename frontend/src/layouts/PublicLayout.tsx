@@ -13,6 +13,11 @@ export function PublicLayout() {
           <CareNestMark className="size-8 sm:hidden" />
           <div className="hidden sm:block"><CareNestNavbarLogo /></div>
         </Link>
+        {pathname === "/" && <div className="ml-6 hidden items-center gap-5 text-sm font-semibold text-muted-foreground lg:flex">
+          <a className="hover:text-primary" href="#hospitals">Hospitals</a>
+          <a className="hover:text-primary" href="#how-it-works">How it works</a>
+          <a className="hover:text-primary" href="#portals">Portals</a>
+        </div>}
         <HeaderActions publicPage />
       </nav>
     </header>

@@ -25,6 +25,14 @@ export const careFields = {
 } as const
 export const statuses = ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]
 
+export function upcomingVisits(visits: Visit[], now = new Date()) {
+  return visits.filter(visit => ["PENDING", "CONFIRMED", "IN_PROGRESS"].includes(visit.status) &&
+    new Date(visit.appointmentDate + "T" + visit.endTime) >= now
+  ).sort((first, second) =>
+    (first.appointmentDate + first.startTime).localeCompare(second.appointmentDate + second.startTime)
+  )
+}
+
 export function useRecord<T>(path: string) {
   const { user } = useAuth()
   return useQuery({ queryKey: ["clinical", user?.id, path], queryFn: async ({ signal }) =>
