@@ -22,16 +22,17 @@ export const guestLinks: Destination[] = [
 
 export const navigation: Record<Role, Destination[]> = {
   PATIENT: [
-    { label: "Appointments", to: "/patient", icon: CalendarDays },
-    { label: "Prescriptions", to: "/patient?tab=prescriptions", icon: FileText },
-    { label: "Lab reports", to: "/patient?tab=reports", icon: FlaskConical },
-    { label: "Health profile", to: "/patient?tab=profile", icon: HeartPulse },
-    { label: "Notifications", to: "/patient?tab=notifications", icon: Bell, badge: "unread" },
+    { label: "Overview", to: "/patient", icon: HeartPulse },
+    { label: "Appointments", to: "/patient/appointments", icon: CalendarDays },
+    { label: "Prescriptions", to: "/patient/prescriptions", icon: FileText },
+    { label: "Lab reports", to: "/patient/reports", icon: FlaskConical },
+    { label: "Health profile", to: "/patient/profile", icon: HeartPulse },
+    { label: "Notifications", to: "/patient/notifications", icon: Bell, badge: "unread" },
   ],
   DOCTOR: [
     { label: "Patient queue", to: "/doctor", icon: ClipboardList },
-    { label: "Schedules", to: "/doctor?tab=schedules", icon: CalendarDays },
-    { label: "Issued prescriptions", to: "/doctor?tab=prescriptions", icon: FileText },
+    { label: "Schedules", to: "/doctor/schedules", icon: CalendarDays },
+    { label: "Issued prescriptions", to: "/doctor/prescriptions", icon: FileText },
   ],
   HOSPITAL_COMMITTEE: [
     { label: "Appointments", to: "/committee", icon: CalendarDays },
