@@ -11,7 +11,6 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const HospitalDetailPage = lazy(() => import('./pages/HospitalDetailPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const LabDashboard = lazy(() => import('./pages/LabDashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 const Overview = lazy(() => import("@/pages/patient/Overview"))
@@ -30,8 +29,10 @@ const CommitteeDoctors = lazy(() => import("@/pages/committee/Doctors"))
 const LabStaff = lazy(() => import("@/pages/committee/Staff"))
 const ReportAudit = lazy(() => import("@/pages/committee/Audit"))
 
+const UploadReport = lazy(() => import("@/pages/lab/Upload"))
+const LabReports = lazy(() => import("@/pages/lab/Reports"))
+
 const portals = {
-  LAB_ASSISTANT: LabDashboard,
   PLATFORM_ADMIN: AdminDashboard,
 }
 
@@ -67,6 +68,10 @@ export default function App() {
               <Route path="doctors" element={<CommitteeDoctors/>}/>
               <Route path="lab" element={<LabStaff/>}/>
               <Route path="reports" element={<ReportAudit/>}/>
+            </Route>
+            <Route path="/lab" element={<ProtectedRoute role="LAB_ASSISTANT"><ClinicalLayout role="LAB_ASSISTANT"/></ProtectedRoute>}>
+              <Route index element={<UploadReport/>}/>
+              <Route path="reports" element={<LabReports/>}/>
             </Route>
             {(Object.keys(portals) as (keyof typeof portals)[]).map(role => {
               const Page = portals[role]
