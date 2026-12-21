@@ -42,24 +42,44 @@ export function LandingHero() {
 }
 
 const steps = [
-  { title: "Find the right hospital", icon: Search, text: "Search by city or hospital name. Compare specialties and see which hospitals offer 24/7 emergency care." },
-  { title: "Choose a doctor and time", icon: CalendarCheck, text: "Check chamber schedules and available slots. Book your visit and find your token in the patient portal." },
-  { title: "Follow up from your account", icon: FileText, text: "Read your doctor's care instructions, download prescriptions, and open lab reports once they're uploaded." },
+  {
+    title: "Find the right hospital", icon: Search, theme: "bg-accent text-accent-foreground",
+    text: "Search by name or city. Compare specialties, locations, and emergency availability.",
+  },
+  {
+    title: "Book your appointment", icon: CalendarCheck, theme: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
+    text: "Choose a doctor, check chamber hours, and reserve an available slot. Your appointment token appears in your portal.",
+  },
+  {
+    title: "Follow up from your account", icon: FileText, theme: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+    text: "Revisit your doctor's instructions, download your prescription, and open your lab reports as they become available.",
+  },
 ]
 
 export function CareJourney() {
   return (
-    <section id="how-it-works" className="scroll-mt-24 rounded-md border bg-card px-5 py-7 sm:px-8 sm:py-10" aria-labelledby="journey-title">
-      <h2 id="journey-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">From the first search to your follow-up</h2>
-      <ol className="mt-6 grid min-w-0 gap-5 md:grid-cols-3">
-        {steps.map(({ title, text, icon: Icon }) => (
-          <li key={title} className="min-w-0 border-t pt-4">
-            <Icon className="mb-3 size-6 text-primary" aria-hidden="true"/>
-            <h3 className="text-lg font-bold">{title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
+    <section id="how-it-works" className="scroll-mt-24 space-y-5" aria-labelledby="journey-title">
+      <header className="max-w-2xl space-y-2">
+        <h2 id="journey-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">From the first search to your follow-up</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">See what to do before, during, and after your visit.</p>
+      </header>
+      <ol className="grid min-w-0 gap-4 md:grid-cols-3">
+        {steps.map(({ title, text, icon: Icon, theme }, index) => (
+          <li key={title} className="relative flex min-w-0 flex-col gap-4 rounded-md border border-l-[3px] border-l-primary/55 bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className={`grid size-11 shrink-0 place-items-center rounded-md ${theme}`}>
+                <Icon className="size-5" aria-hidden="true"/>
+              </div>
+              <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground">STEP {index + 1}</span>
+            </div>
+            <div>
+              <h3 className="text-lg leading-snug font-bold">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </div>
           </li>
         ))}
       </ol>
+      <Button asChild variant="outline" className="bg-card"><a href="#hospitals">Explore hospitals <ArrowRight aria-hidden="true"/></a></Button>
     </section>
   )
 }
