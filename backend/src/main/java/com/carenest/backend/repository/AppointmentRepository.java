@@ -86,5 +86,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     long countByHospitalIdAndAppointmentDate(Long hospitalId, LocalDate date);
 
+    @Query("""
+            SELECT COUNT(a) FROM Appointment a
+            WHERE (:hospitalId IS NULL OR a.hospital.id = :hospitalId)
+              AND a.appointmentDate = :date
+              AND a.status <> com.carenest.backend.model.AppointmentStatus.CANCELLED
+            """)
+    long countActivity(@Param("hospitalId") Long hospitalId, @Param("date") LocalDate date);
+
     long countByHospitalIdAndStatus(Long hospitalId, AppointmentStatus status);
 }
