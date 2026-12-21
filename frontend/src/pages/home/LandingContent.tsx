@@ -1,10 +1,9 @@
 import {
   ArrowDown, ArrowRight, Building2, CalendarCheck, ClipboardList, FileText, FlaskConical, HeartPulse,
-  Search, Stethoscope, Users,
+  Search, Stethoscope,
 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
-import { CareNestNavbarLogo } from "@/components/brand/CareNestBrand"
 import { getDashboardPathForRole, useAuth } from "@/context/AuthContext"
 import { roles, type Role } from "@/config/navigation"
 
@@ -92,43 +91,32 @@ const portals = [
   { role: "PLATFORM_ADMIN", icon: Building2, text: "Manage the hospital network, track activity, and create committee accounts." },
 ] satisfies { role: Role; icon: typeof HeartPulse; text: string }[]
 
-export function PortalsAndFooter() {
+export function LandingPortals() {
   const { user } = useAuth()
   return (
-    <>
-      <section id="portals" className="scroll-mt-24" aria-labelledby="portals-title">
-        <div className="mb-5 flex min-w-0 flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="portals-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">CareNest portals</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Each account opens the workspace for its role.</p>
-          </div>
-          <Button asChild variant="outline">
-            <Link to={user ? getDashboardPathForRole(user.role) : "/login"}>
-              {user ? "Open your portal" : "Sign in to your portal"} <ArrowRight aria-hidden="true"/>
-            </Link>
-          </Button>
+    <section id="portals" className="scroll-mt-24" aria-labelledby="portals-title">
+      <div className="mb-5 flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="portals-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">CareNest portals</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Each account opens the workspace for its role.</p>
         </div>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {portals.map(({ role, text, icon: Icon }) => (
-            <article key={role} className="min-w-0 rounded-md border bg-card p-4">
-              <div className="mb-3 grid size-9 place-items-center rounded-md bg-accent text-accent-foreground">
-                <Icon className="size-5" aria-hidden="true"/>
-              </div>
-              <h3 className="font-bold">{role === "HOSPITAL_COMMITTEE" ? "Hospital committee" : roles[role]}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-      <footer className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t pt-5">
-        <Link to="/" aria-label="CareNest home"><CareNestNavbarLogo/></Link>
-        <nav aria-label="Footer" className="flex min-w-0 flex-wrap gap-x-5 gap-y-3 text-sm font-medium text-muted-foreground">
-          <a className="hover:text-primary" href="#hospitals">Hospitals</a>
-          <a className="hover:text-primary" href="#how-it-works">How it works</a>
-          <a className="inline-flex items-center gap-1.5 hover:text-primary" href="#portals"><Users className="size-4" aria-hidden="true"/> Portals</a>
-          {!user && <Link className="text-primary hover:underline" to="/register">Create a patient account</Link>}
-        </nav>
-      </footer>
-    </>
+        <Button asChild variant="outline">
+          <Link to={user ? getDashboardPathForRole(user.role) : "/login"}>
+            {user ? "Open your portal" : "Sign in to your portal"} <ArrowRight aria-hidden="true"/>
+          </Link>
+        </Button>
+      </div>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {portals.map(({ role, text, icon: Icon }) => (
+          <article key={role} className="min-w-0 rounded-md border bg-card p-4">
+            <div className="mb-3 grid size-9 place-items-center rounded-md bg-accent text-accent-foreground">
+              <Icon className="size-5" aria-hidden="true"/>
+            </div>
+            <h3 className="font-bold">{role === "HOSPITAL_COMMITTEE" ? "Hospital committee" : roles[role]}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   )
 }

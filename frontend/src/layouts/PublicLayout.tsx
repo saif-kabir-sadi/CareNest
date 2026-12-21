@@ -17,6 +17,7 @@ export function PublicLayout() {
           <a className="hover:text-primary" href="#hospitals">Hospitals</a>
           <a className="hover:text-primary" href="#how-it-works">How it works</a>
           <a className="hover:text-primary" href="#portals">Portals</a>
+          <a className="hover:text-primary" href="#contact">Contact</a>
         </div>}
         <HeaderActions publicPage />
       </nav>
