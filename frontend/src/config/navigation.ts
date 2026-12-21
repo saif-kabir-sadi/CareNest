@@ -35,10 +35,11 @@ export const navigation: Record<Role, Destination[]> = {
     { label: "Issued prescriptions", to: "/doctor/prescriptions", icon: FileText },
   ],
   HOSPITAL_COMMITTEE: [
-    { label: "Appointments", to: "/committee", icon: CalendarDays },
-    { label: "Doctors & schedules", to: "/committee?tab=doctors", icon: Stethoscope },
-    { label: "Lab assistants", to: "/committee?tab=lab", icon: Users },
-    { label: "Report audit", to: "/committee?tab=reports", icon: ClipboardList },
+    { label: "Overview", to: "/committee", icon: Building2 },
+    { label: "Appointments", to: "/committee/appointments", icon: CalendarDays },
+    { label: "Doctors & schedules", to: "/committee/doctors", icon: Stethoscope },
+    { label: "Lab assistants", to: "/committee/lab", icon: Users },
+    { label: "Report audit", to: "/committee/reports", icon: ClipboardList },
   ],
   LAB_ASSISTANT: [
     { label: "Upload report", to: "/lab", icon: Upload },
