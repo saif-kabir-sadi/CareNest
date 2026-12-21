@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useParams, useSearchParams } from "react-router-dom"
 import { ArrowLeft, CalendarDays, MapPin, Phone } from "lucide-react"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useCatalog, type Doctor, type Hospital, type Page, type Schedule } from "@/lib/catalog"
@@ -38,7 +38,8 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
 export default function HospitalDetailPage() {
   const { hospitalId } = useParams()
   const [search, setSearch] = useState("")
-  const [specialization, setSpecialization] = useState("")
+  const [filters, setFilters] = useSearchParams()
+  const specialization = filters.get("specialty") ?? ""
   const [page, setPage] = useState(0)
   const query = useDebounce(search.trim())
   const path = "hospitals/" + hospitalId
@@ -63,7 +64,7 @@ export default function HospitalDetailPage() {
         onChange={event => { setSearch(event.target.value); setPage(0) }}/>
       <div className="flex flex-wrap gap-2">{["", ...(specs.data ?? [])].map(name =>
         <Button key={name} size="sm" variant={name === specialization ? "default" : "outline"} aria-pressed={name === specialization}
-          onClick={() => { setSpecialization(name); setPage(0) }}>{name || "All specialties"}</Button>)}</div>
+          onClick={() => { setFilters(name ? { specialty: name } : {}, { replace: true }); setPage(0) }}>{name || "All specialties"}</Button>)}</div>
     </section>
     {doctors.isPending && <p role="status">Loading doctors…</p>}
     {doctors.isError && <EmptyState title="Could not load doctors" actions={<Button onClick={() => doctors.refetch()}>Retry</Button>}/>}

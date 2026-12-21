@@ -1,0 +1,57 @@
+@reference "../../index.css";
+
+.landing-page {
+  --landing-paper: #fffdf9;
+  --landing-sage: #edf5ee;
+  --landing-warm: #faf0e5;
+  --landing-cool: #ecf4f8;
+  --landing-divider: #d9e2dc;
+  background: var(--landing-paper);
+}
+
+.dark .landing-page {
+  --landing-paper: var(--background);
+  --landing-sage: #102826;
+  --landing-warm: #202636;
+  --landing-cool: #11263b;
+  --landing-divider: var(--border);
+}
+
+.landing-container {
+  @apply mx-auto min-w-0 w-full max-w-7xl px-4 sm:px-8 lg:px-12;
+}
+
+.landing-section {
+  @apply scroll-mt-24 py-11 sm:py-16;
+}
+
+.landing-title {
+  @apply text-2xl font-extrabold tracking-tight sm:text-4xl;
+}
+
+.landing-quick-link {
+  @apply flex min-w-0 items-center gap-2 rounded-md px-2 py-3.5 text-sm font-semibold text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:justify-center sm:px-3 sm:py-4;
+}
+
+.landing-quick-link svg {
+  @apply size-4 shrink-0 text-primary;
+}
+
+.landing-band {
+  width: 100%;
+  border-top: 1px solid var(--landing-divider);
+}
+
+.landing-band--paper { background: var(--landing-paper); }
+.landing-band--sage { background: var(--landing-sage); }
+.landing-band--warm { background: var(--landing-warm); }
+.landing-band--cool { background: var(--landing-cool); }
+
+.landing-footer {
+  background: linear-gradient(120deg, #102e32, #0a2026 72%);
+  color: #eaf4f3;
+}
+
+.landing-footer a {
+  @apply w-fit max-w-full rounded-sm text-[#c5dddd] hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-teal-300;
+}
