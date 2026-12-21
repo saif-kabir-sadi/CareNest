@@ -1,24 +1,31 @@
 import { lazy, Suspense } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+import { ClinicalLayout } from "@/layouts/ClinicalLayout"
 import { PublicLayout } from "@/layouts/PublicLayout"
 import { PortalLayout } from "@/layouts/PortalLayout"
 import { ProtectedRoute } from "@/layouts/ProtectedRoute"
-import { navigation, type Role } from "@/config/navigation"
+import { navigation } from "@/config/navigation"
 import "./layouts/existing-pages.css"
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const HospitalDetailPage = lazy(() => import('./pages/HospitalDetailPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const PatientDashboard = lazy(() => import('./pages/PatientDashboard'));
-const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard'));
 const CommitteeDashboard = lazy(() => import('./pages/CommitteeDashboard'));
 const LabDashboard = lazy(() => import('./pages/LabDashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
+const Overview = lazy(() => import("@/pages/patient/Overview"))
+const Appointments = lazy(() => import("@/pages/patient/Appointments"))
+const Prescriptions = lazy(() => import("@/components/clinical/Prescriptions"))
+const Reports = lazy(() => import("@/pages/patient/Reports"))
+const Profile = lazy(() => import("@/pages/patient/Profile"))
+const Notifications = lazy(() => import("@/pages/patient/Notifications"))
+const Queue = lazy(() => import("@/pages/doctor/Queue"))
+const Schedules = lazy(() => import("@/pages/doctor/Schedules"))
+const Consult = lazy(() => import("@/pages/doctor/Consult"))
+
 const portals = {
-  PATIENT: PatientDashboard,
-  DOCTOR: DoctorDashboard,
   HOSPITAL_COMMITTEE: CommitteeDashboard,
   LAB_ASSISTANT: LabDashboard,
   PLATFORM_ADMIN: AdminDashboard,
@@ -27,7 +34,7 @@ const portals = {
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<p role="status" className="p-8 text-center">Loading CareNest…</p>}>
+      <Suspense fallback={<p role="status" className="p-8 text-center">Loading CareNest.</p>}>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
@@ -36,7 +43,21 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
           </Route>
           <Route element={<PortalLayout />}>
-            {(Object.keys(portals) as Role[]).map(role => {
+            <Route path="/patient" element={<ProtectedRoute role="PATIENT"><ClinicalLayout role="PATIENT"/></ProtectedRoute>}>
+              <Route index element={<Overview/>}/>
+              <Route path="appointments" element={<Appointments/>}/>
+              <Route path="prescriptions" element={<Prescriptions/>}/>
+              <Route path="reports" element={<Reports/>}/>
+              <Route path="profile" element={<Profile/>}/>
+              <Route path="notifications" element={<Notifications/>}/>
+            </Route>
+            <Route path="/doctor" element={<ProtectedRoute role="DOCTOR"><ClinicalLayout role="DOCTOR"/></ProtectedRoute>}>
+              <Route index element={<Queue/>}/>
+              <Route path="schedules" element={<Schedules/>}/>
+              <Route path="prescriptions" element={<Prescriptions/>}/>
+              <Route path="consult/:id" element={<Consult/>}/>
+            </Route>
+            {(Object.keys(portals) as (keyof typeof portals)[]).map(role => {
               const Page = portals[role]
               return <Route key={role} path={navigation[role][0].to}
                 element={<ProtectedRoute role={role}><Page /></ProtectedRoute>} />

@@ -38,7 +38,8 @@ export function BookingDrawer({ doctor, days, onClose }: { doctor: Doctor; days:
     if (user?.role !== "PATIENT" || !slots.data?.some(slot => slot.available && slot.startTime === values.startTime)) return
     try {
       const { data } = await api.post<{ tokenNumber: number; status: string }>("/patient/appointments", { doctorId: doctor.id, ...values })
-      toast.success("Appointment booked", { description: `Token #${data.tokenNumber} · ${data.status}` })
+      void client.invalidateQueries({ queryKey: ["clinical", user.id] })
+      toast.success("Appointment booked", { description: `Token #${data.tokenNumber} � ${data.status}` })
       void client.invalidateQueries({ queryKey: ["catalog", "doctors/" + doctor.id + "/available-slots"] })
       void client.invalidateQueries({ queryKey: ["notifications", user.id] })
       onClose()
@@ -50,7 +51,7 @@ export function BookingDrawer({ doctor, days, onClose }: { doctor: Doctor; days:
   })
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
     <DialogContent><DialogTitle className="pr-8">Book appointment</DialogTitle>
-      <DialogDescription>{doctor.fullName} · {doctor.specialization}</DialogDescription>
+      <DialogDescription>{doctor.fullName} � {doctor.specialization}</DialogDescription>
       <form onSubmit={submit} className="grid gap-4">
         <fieldset disabled={busy} className="grid min-w-0 gap-4">
           <div className="grid gap-1"><Label htmlFor="visit-date">Visit date</Label>
@@ -58,14 +59,14 @@ export function BookingDrawer({ doctor, days, onClose }: { doctor: Doctor; days:
               onChange: () => { form.setValue("startTime", ""); form.clearErrors() },
             })}/></div>
           <fieldset className="min-w-0"><legend className="mb-2 text-sm font-semibold">Available times</legend>
-            {slots.isLoading && <p role="status">Checking availability…</p>}
+            {slots.isLoading && <p role="status">Checking availability.</p>}
             {slots.isError && <Button type="button" variant="outline" onClick={() => slots.refetch()}>Retry availability</Button>}
             {slots.data?.length === 0 && <p className="text-sm text-muted-foreground">No slots on this date. Choose another day.</p>}
             <div className="flex max-h-48 min-w-0 flex-wrap gap-2 overflow-y-auto p-1">
               {slots.data?.map(slot => <Button key={slot.startTime} type="button" size="sm"
                 variant={selected === slot.startTime ? "default" : "outline"} aria-pressed={selected === slot.startTime}
                 disabled={!slot.available} onClick={() => form.setValue("startTime", slot.startTime, { shouldValidate: true })}>
-                {slot.startTime.slice(0,5)}–{slot.endTime.slice(0,5)} · {slot.available ? (slot.capacity - slot.bookedCount) + " left" : "Unavailable"}
+                {slot.startTime.slice(0,5)}-{slot.endTime.slice(0,5)} � {slot.available ? (slot.capacity - slot.bookedCount) + " left" : "Unavailable"}
               </Button>)}
             </div>
           </fieldset>
@@ -75,7 +76,7 @@ export function BookingDrawer({ doctor, days, onClose }: { doctor: Doctor; days:
         {Object.entries(form.formState.errors).map(([key, err]) => <p key={key} className="text-sm text-destructive" role="alert">{err.message}</p>)}
         {!user ? <Button asChild><Link to="/login" state={{ returnTo: pathname }}>Sign in to book</Link></Button> :
           user.role === "PATIENT" ? <Button disabled={busy || !slots.data?.some(s => s.available && s.startTime === selected)}>
-            {busy ? "Booking…" : "Confirm booking"}</Button> : <p>Use a patient account to book an appointment.</p>}
+            {busy ? "Booking." : "Confirm booking"}</Button> : <p>Use a patient account to book an appointment.</p>}
       </form>
     </DialogContent>
   </Dialog>
