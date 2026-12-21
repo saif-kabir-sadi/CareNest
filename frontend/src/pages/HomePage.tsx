@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EmptyState } from "@/components/common/CommonKit"
+import { LandingHelp } from "./home/LandingHelp"
 import { AccountSummary } from "./home/AccountSummary"
-import { CareJourney, LandingHero, PortalsAndFooter } from "./home/LandingContent"
+import { CareJourney, LandingHero, LandingPortals } from "./home/LandingContent"
 
 const cities = ["", "Dhaka", "Chattogram", "Sylhet", "Rajshahi"]
 
@@ -26,7 +27,7 @@ function HospitalCard({ hospital }: { hospital: Hospital }) {
         <h3 className="break-words text-xl font-bold">{hospital.name}</h3>
         <p className="mt-2 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
           <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true"/>
-          <span className="min-w-0 break-words">{[hospital.address, hospital.city].filter(Boolean).join(" · ")}</span>
+          <span className="min-w-0 break-words">{[hospital.address, hospital.city].filter(Boolean).join(" � ")}</span>
         </p>
       </div>
       {hospital.description && <p className="break-words text-sm leading-relaxed text-muted-foreground">{hospital.description}</p>}
@@ -83,7 +84,7 @@ function HospitalDirectory() {
             aria-pressed={city === place} onClick={() => { setCity(place); setPage(0) }}>{place || "All cities"}</Button>)}
         </div>
       </div>
-      {(filtering || results.isPending) ? <p role="status" className="text-sm text-muted-foreground">Searching hospitals…</p> :
+      {(filtering || results.isPending) ? <p role="status" className="text-sm text-muted-foreground">Searching hospitals.</p> :
         results.isError ? <EmptyState title="Could not load hospitals" actions={<Button onClick={() => results.refetch()}>Retry</Button>}/> :
         !data?.content.length ? <EmptyState title="No matching hospitals" description="Try a different hospital name or city."
           actions={(search || city) && <Button variant="outline" onClick={reset}>Clear filters</Button>}/> :
@@ -108,7 +109,8 @@ export default function HomePage() {
       <AccountSummary/>
       <HospitalDirectory/>
       <CareJourney/>
-      <PortalsAndFooter/>
+      <LandingPortals/>
+      <LandingHelp/>
     </div>
   )
 }
