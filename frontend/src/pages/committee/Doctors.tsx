@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -64,7 +65,14 @@ function ScheduleForm({ doctor, onSaved }: { doctor: DoctorRecord; onSaved: () =
 export default function CommitteeDoctors() {
   const doctors = useRecords<DoctorRecord>(doctorsPath)
   const client = useQueryClient()
-  const [creating, setCreating] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const creating = params.get("create") === "1"
+  function setCreating(open: boolean) {
+    const next = new URLSearchParams(params)
+    if (open) next.set("create", "1")
+    else next.delete("create")
+    setParams(next, { replace: true })
+  }
   const [schedule, setSchedule] = useState<DoctorRecord>()
   const [toggle, setToggle] = useState<DoctorRecord>()
   function refresh(message: string) {
@@ -73,13 +81,13 @@ export default function CommitteeDoctors() {
     toast.success(message)
   }
   return <><PageHeader title="Doctors & schedules" actions={<Dialog open={creating} onOpenChange={setCreating}>
-    <DialogTrigger asChild><Button>Add doctor</Button></DialogTrigger>
-    <DialogContent><DialogTitle>Add doctor</DialogTitle><DialogDescription>Create a doctor account for this hospital.</DialogDescription>
+    <DialogTrigger asChild><Button>Create doctor account</Button></DialogTrigger>
+    <DialogContent><DialogTitle>Create doctor account</DialogTitle><DialogDescription>Create a doctor account for this hospital.</DialogDescription>
       <DoctorForm onSaved={() => { setCreating(false); refresh("Doctor account created") }}/></DialogContent></Dialog>}/>
     <QueryState query={doctors} empty={!doctors.data?.length ? "No doctors registered" : undefined}>
       <RecordsTable columns={["Doctor","Specialty","Fee","Status","Actions"]}>{doctors.data?.map(item =>
         <TableRow key={item.id}><TableCell><strong>{item.fullName}</strong><p>{item.email}</p></TableCell>
-          <TableCell>{item.specialization}</TableCell><TableCell>৳{item.consultationFee}</TableCell>
+          <TableCell>{item.specialization}</TableCell><TableCell>?{item.consultationFee}</TableCell>
           <TableCell><StatusBadge status={item.active ? "ACTIVE" : "INACTIVE"}/></TableCell>
           <TableCell><div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={!item.active} onClick={() => setSchedule(item)}>Assign schedule</Button>
