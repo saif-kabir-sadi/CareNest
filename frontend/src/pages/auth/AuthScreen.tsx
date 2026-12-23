@@ -1,9 +1,12 @@
+import { useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
-import { ShieldCheck, CalendarDays } from "lucide-react"
-import { CareNestHospitalIllustration } from "@/components/brand/CareNestBrand"
+import {
+  ArrowLeft, ArrowRight, Building2, CalendarDays, Eye, EyeOff, FileText,
+  FlaskConical, HeartPulse, LockKeyhole, Mail, ShieldCheck, Stethoscope,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input, Label } from "@/components/ui/input"
 import { getDashboardPathForRole, useAuth } from "@/context/AuthContext"
@@ -11,12 +14,14 @@ import { loginSchema, registerSchema } from "@/lib/schemas"
 import { extractErrorMessage } from "@/api/client"
 
 const demoAccounts = [
-  ["Patient", "patient"], ["Doctor", "doctor"], ["Committee", "committee"],
-  ["Lab assistant", "lab"], ["Admin", "admin"],
-]
+  ["Patient", "patient", HeartPulse], ["Doctor", "doctor", Stethoscope], ["Committee", "committee", Building2],
+  ["Lab assistant", "lab", FlaskConical], ["Admin", "admin", ShieldCheck],
+] as const
 
 export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const { login, registerPatient } = useAuth()
+  const [showPassword, setShowPassword] = useState(false)
+  const [selectedDemo, setSelectedDemo] = useState<string>()
   const navigate = useNavigate()
   const location = useLocation()
   const returnTo = location.state?.returnTo
@@ -43,34 +48,89 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
     { name: "phone", label: "Phone (optional)", type: "tel", auto: "tel" },
     { name: "password", label: "Password", type: "password", auto: signup ? "new-password" : "current-password" },
   ] as const
-  return <div className="grid min-h-[calc(100dvh-4.25rem)] min-w-0 items-stretch lg:grid-cols-12">
-    <aside className="hidden min-w-0 flex-col justify-between bg-[#102a43] p-10 text-white lg:col-span-7 lg:flex xl:p-16">
-      <div className="flex items-center gap-2 text-sm font-semibold text-teal-200"><ShieldCheck size={18}/>CareNest hospital network</div>
-      <div><h2 className="max-w-md text-5xl font-bold leading-tight">Your care, from booking to follow-up.</h2>
-        <CareNestHospitalIllustration variant="dark" className="mt-8" /></div>
-      <div className="flex items-center gap-2 text-sm text-slate-200"><CalendarDays size={18}/>Hospital schedules and appointment tokens</div>
-    </aside>
-    <section className="grid min-w-0 place-items-center py-8 lg:col-span-5 lg:px-6">
-      <div className="w-full max-w-md space-y-5 rounded-md border bg-card p-5 shadow-sm sm:p-8">
-        <h1 className="text-3xl font-bold">{signup ? "Create patient account" : "Sign in to CareNest"}</h1>
-        <form noValidate onSubmit={submit} className="grid gap-4">
-          {fields.filter(field => signup || field.name === "email" || field.name === "password").map(field =>
-            <div key={field.name} className="grid gap-1.5">
-              <Label htmlFor={field.name}>{field.label}</Label>
-              <Input id={field.name} type={field.type} autoComplete={field.auto} {...form.register(field.name)}
-                aria-invalid={!!errors[field.name]} aria-describedby={errors[field.name] ? field.name + "-error" : undefined}/>
-              {errors[field.name] && <small role="alert" id={field.name + "-error"} className="text-destructive">{errors[field.name]?.message}</small>}
-            </div>)}
-          {errors.root && <p role="alert" className="text-sm text-destructive">{errors.root.message}</p>}
-          <Button disabled={isSubmitting}>{isSubmitting ? "Please wait…" : signup ? "Create account" : "Sign in"}</Button>
-        </form>
-        {!signup && <fieldset className="flex flex-wrap gap-2"><legend className="mb-2 text-xs font-semibold">Try a demo account</legend>
-          {demoAccounts.map(([label, key]) => <Button key={key} variant="outline" size="sm" onClick={() => {
-            form.reset({ email: key + "@carenest.local", password: key + "123" })
-          }}>{label}</Button>)}</fieldset>}
-        <Link className="text-sm font-semibold text-primary underline" state={{ returnTo }} to={signup ? "/login" : "/register"}>
-          {signup ? "Already registered? Sign in" : "Create a patient account"}</Link>
+  return (
+    <div className="mx-auto min-w-0 max-w-6xl py-6 sm:py-10">
+      <Link to="/" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary">
+        <ArrowLeft size={16} aria-hidden="true"/> Back to CareNest
+      </Link>
+      <div className="grid min-w-0 overflow-hidden rounded-md border bg-card shadow-sm lg:grid-cols-[1fr_1fr]">
+        <aside className="relative hidden min-w-0 flex-col overflow-hidden bg-[#103632] text-white lg:flex">
+          <div className="relative flex min-h-72 flex-1 flex-col justify-end">
+            <img src={import.meta.env.BASE_URL + "care-consultation.webp"} alt=""
+              className="absolute inset-0 size-full object-cover object-center"/>
+            <div className="absolute inset-0 bg-linear-to-t from-[#0c2927] via-[#0c2927]/35 to-transparent"/>
+            <div className="relative px-8 pt-36 pb-7 xl:px-12">
+              <p className="mb-2 text-sm font-bold text-teal-200">CareNest patient care</p>
+              <h2 className="max-w-sm text-3xl leading-tight font-extrabold tracking-tight xl:text-4xl">
+                {signup ? "Your first visit starts here." : "Your next visit and follow-up, together."}
+              </h2>
+            </div>
+          </div>
+          <ul className="grid gap-4 border-t border-white/15 p-8 text-sm font-medium text-teal-50 xl:px-12">
+            <li className="flex items-center gap-3"><CalendarDays className="size-5 shrink-0 text-teal-200" aria-hidden="true"/> Book visits and see your appointment token</li>
+            <li className="flex items-center gap-3"><FileText className="size-5 shrink-0 text-teal-200" aria-hidden="true"/> Access prescriptions and lab reports</li>
+          </ul>
+        </aside>
+        <section aria-labelledby="auth-title" className="min-w-0 bg-[#fffdf9] px-5 py-6 sm:px-10 sm:py-9 dark:bg-card">
+          <nav aria-label="Account options" className="mb-6 grid grid-cols-2 gap-1 rounded-md border bg-muted p-1 text-center text-sm font-semibold">
+            <Link to="/login" state={{ returnTo }} aria-current={!signup ? "page" : undefined}
+              className="rounded-sm px-1 py-2 text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm">Sign in</Link>
+            <Link to="/register" state={{ returnTo }} aria-current={signup ? "page" : undefined}
+              className="rounded-sm px-1 py-2 text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm">Register</Link>
+          </nav>
+          <header className="mb-5 space-y-2">
+            <h1 id="auth-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">{signup ? "Create your patient account" : "Sign in to CareNest"}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {signup ? "Book appointments and access your prescriptions and lab reports after your visit." : "Use your account to open your patient or staff portal."}
+            </p>
+          </header>
+          <form noValidate onSubmit={submit} className="grid min-w-0 gap-4">
+            {fields.filter(field => signup || field.name === "email" || field.name === "password").map(field => {
+              const password = field.name === "password"
+              const Icon = password ? LockKeyhole : field.name === "email" ? Mail : null
+              const helpId = field.name + "-help"
+              const errorId = field.name + "-error"
+              return (
+                <div key={field.name} className="grid min-w-0 gap-1.5">
+                  <Label htmlFor={field.name}>{field.label}</Label>
+                  <div className="relative min-w-0">
+                    {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"/>}
+                    <Input id={field.name} type={password && showPassword ? "text" : field.type} autoComplete={field.auto}
+                      className={`h-11 bg-card ${Icon ? "pl-9" : ""} ${password ? "pr-11" : ""}`}
+                      {...form.register(field.name, { onChange: () => setSelectedDemo(undefined) })}
+                      aria-required={field.name !== "phone"} aria-invalid={!!errors[field.name]}
+                      aria-describedby={errors[field.name] ? errorId : signup && password ? helpId : undefined}/>
+                    {password && <Button type="button" variant="ghost" size="icon"
+                      className="absolute top-1/2 right-1 -translate-y-1/2"
+                      onClick={() => setShowPassword(current => !current)} aria-label={showPassword ? "Hide password" : "Show password"}>
+                      {showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
+                    </Button>}
+                  </div>
+                  {errors[field.name] ? <small role="alert" id={errorId} className="text-destructive">{errors[field.name]?.message}</small> :
+                    signup && password && <small id={helpId} className="text-muted-foreground">Use at least 6 characters.</small>}
+                </div>
+              )
+            })}
+            {errors.root && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors.root.message}</p>}
+            <Button disabled={isSubmitting} className="h-11 bg-[#096454] text-white hover:bg-[#084d40]">
+              {isSubmitting ? "Please wait…" : signup ? "Create account" : "Sign in"} <ArrowRight aria-hidden="true"/>
+            </Button>
+          </form>
+          {!signup && <fieldset className="mt-6 min-w-0 rounded-md border bg-muted/45 p-3 sm:p-4">
+            <legend className="px-1 text-sm font-bold">Try a demo account</legend>
+            <p className="mb-3 text-xs leading-relaxed text-muted-foreground">Choose a role to fill the sign-in form with its demo credentials.</p>
+            <div className="flex min-w-0 flex-wrap gap-2">
+              {demoAccounts.map(([label, key, Icon]) => <Button key={key} type="button" variant={selectedDemo === key ? "secondary" : "outline"}
+                size="sm" className="bg-card" aria-pressed={selectedDemo === key} disabled={isSubmitting}
+                onClick={() => {
+                  setSelectedDemo(key)
+                  setShowPassword(false)
+                  form.reset({ email: key + "@carenest.local", password: key + "123" })
+                }}><Icon aria-hidden="true"/>{label}</Button>)}
+            </div>
+          </fieldset>}
+        </section>
       </div>
-    </section>
-  </div>
+    </div>
+  )
 }
