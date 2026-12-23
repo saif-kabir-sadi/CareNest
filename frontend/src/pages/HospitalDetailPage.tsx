@@ -46,10 +46,14 @@ export default function HospitalDetailPage() {
   const hospital = useCatalog<Hospital>(path)
   const specs = useCatalog<string[]>(path + "/specializations")
   const doctors = useCatalog<Page<Doctor>>(path + "/doctors", { search: query, specialization, page, size: 12 })
+  if (hospital.isError) return <div className="space-y-5 py-6">
+    <Button asChild variant="link" className="px-0"><Link to="/#hospitals"><ArrowLeft/>All hospitals</Link></Button>
+    <EmptyState title="Hospital unavailable" actions={<Button onClick={() => hospital.refetch()}>Retry</Button>}/>
+  </div>
+
   return <div className="space-y-5 py-6">
     <Button asChild variant="link" className="px-0"><Link to="/"><ArrowLeft/>All hospitals</Link></Button>
     {hospital.isPending && <p role="status">Loading hospital…</p>}
-    {hospital.isError && <EmptyState title="Hospital unavailable" actions={<Button onClick={() => hospital.refetch()}>Retry</Button>}/>}
     {hospital.data && <section className="space-y-3 rounded-md bg-[#102a43] p-6 text-white sm:p-9">
       <div className="flex flex-wrap gap-3 text-sm text-teal-200">{hospital.data.city} · {hospital.data.code}
         {hospital.data.emergencyAvailable && <span className="rounded-full bg-white/10 px-2">24/7 emergency</span>}</div>

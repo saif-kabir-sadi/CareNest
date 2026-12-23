@@ -11,6 +11,10 @@ public interface HospitalService {
 
     PageResponseDto<HospitalDto> getActiveHospitals(String city, String search, Pageable pageable);
 
+    PageResponseDto<HospitalDto> getHospitals(Pageable pageable);
+
+    HospitalDto setHospitalActive(Long hospitalId, boolean active);
+
     HospitalDto getHospitalById(Long hospitalId);
 
     HospitalDto createHospital(HospitalDto hospitalDto);

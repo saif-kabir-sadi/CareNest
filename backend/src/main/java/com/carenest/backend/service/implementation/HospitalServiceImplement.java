@@ -70,9 +70,25 @@ public class HospitalServiceImplement implements HospitalService {
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponseDto<HospitalDto> getHospitals(Pageable pageable) {
+        return PageResponseDto.from(hospitalRepository.findAll(pageable).map(HospitalDto::from));
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = {CacheConfig.HOSPITALS_CACHE, CacheConfig.HOSPITAL_DETAIL_CACHE}, allEntries = true)
+    public HospitalDto setHospitalActive(Long hospitalId, boolean active) {
+        Hospital hospital = hospitalRepository.findById(hospitalId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hospital not found with id: " + hospitalId));
+        hospital.setActive(active);
+        return HospitalDto.from(hospital);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = CacheConfig.HOSPITAL_DETAIL_CACHE, key = "#hospitalId")
     public HospitalDto getHospitalById(Long hospitalId) {
-        Hospital hospital = hospitalRepository.findById(hospitalId)
+        Hospital hospital = hospitalRepository.findById(hospitalId).filter(Hospital::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Hospital not found with id: " + hospitalId));
         return HospitalDto.from(hospital);
     }
@@ -110,7 +126,7 @@ public class HospitalServiceImplement implements HospitalService {
     @Override
     @Transactional
     public UserSummaryDto createCommitteeMember(Long hospitalId, CreateStaffRequestDto request) {
-        Hospital hospital = hospitalRepository.findById(hospitalId)
+        Hospital hospital = hospitalRepository.findById(hospitalId).filter(Hospital::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Hospital not found with id: " + hospitalId));
         String email = request.getEmail().trim().toLowerCase();
         if (userRepository.existsByEmailIgnoreCase(email)) {
