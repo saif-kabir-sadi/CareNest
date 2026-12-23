@@ -56,22 +56,25 @@ public class PublicCatalogController {
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
+        hospitalService.getHospitalById(hospitalId);
         Pageable pageable = PageRequest.of(page, Math.min(size, 50), Sort.by("id").ascending());
         return ResponseEntity.ok(doctorService.getActiveDoctorsByHospital(hospitalId, specialization, search, pageable));
     }
 
     @GetMapping("/hospitals/{hospitalId}/specializations")
     public ResponseEntity<List<String>> getSpecializations(@PathVariable Long hospitalId) {
+        hospitalService.getHospitalById(hospitalId);
         return ResponseEntity.ok(doctorService.getSpecializationsByHospital(hospitalId));
     }
 
     @GetMapping("/doctors/{doctorId}")
     public ResponseEntity<DoctorDto> getDoctorById(@PathVariable Long doctorId) {
-        return ResponseEntity.ok(doctorService.getDoctorById(doctorId));
+        return ResponseEntity.ok(getDoctorAtActiveHospital(doctorId));
     }
 
     @GetMapping("/doctors/{doctorId}/schedules")
     public ResponseEntity<List<DoctorScheduleDto>> getDoctorSchedules(@PathVariable Long doctorId) {
+        getDoctorAtActiveHospital(doctorId);
         return ResponseEntity.ok(doctorScheduleService.getDoctorSchedules(doctorId));
     }
 
@@ -79,6 +82,12 @@ public class PublicCatalogController {
     public ResponseEntity<List<AvailableSlotDto>> getAvailableSlots(
             @PathVariable Long doctorId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        getDoctorAtActiveHospital(doctorId);
         return ResponseEntity.ok(doctorScheduleService.getAvailableSlots(doctorId, date));
+    }
+    private DoctorDto getDoctorAtActiveHospital(Long doctorId) {
+        DoctorDto doctor = doctorService.getDoctorById(doctorId);
+        hospitalService.getHospitalById(doctor.getHospitalId());
+        return doctor;
     }
 }

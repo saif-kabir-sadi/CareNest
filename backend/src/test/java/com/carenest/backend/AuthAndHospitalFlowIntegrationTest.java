@@ -22,6 +22,7 @@ import java.time.temporal.TemporalAdjusters;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -197,6 +198,45 @@ class AuthAndHospitalFlowIntegrationTest {
                         .param("date", nextMonday.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(4));
+
+        String publicHospital = "/api/v1/public/hospitals/" + hospital1Id;
+        String statusPath = "/api/v1/admin/hospitals/" + hospital1Id + "/status";
+        String catalog = "/api/v1/public/hospitals";
+        String booking = """
+                {"doctorId":%d,"appointmentDate":"%s","startTime":"09:00:00"}
+                """.formatted(doctorId, nextMonday);
+        mockMvc.perform(post("/api/v1/patient/appointments").header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(booking))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(publicHospital)).andExpect(status().isOk());
+        mockMvc.perform(patch(statusPath).header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch(statusPath).header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        mockMvc.perform(get("/api/v1/admin/hospitals").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.code == 'DCM01')].active", org.hamcrest.Matchers.hasItem(false)));
+        mockMvc.perform(get(publicHospital)).andExpect(status().isNotFound());
+        mockMvc.perform(get(publicHospital + "/doctors")).andExpect(status().isNotFound());
+        mockMvc.perform(get(catalog).param("city", "Dhaka"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[?(@.code == 'DCM01')]").isEmpty());
+        mockMvc.perform(get("/api/v1/public/doctors/" + doctorId + "/available-slots")
+                        .param("date", nextMonday.toString()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/v1/patient/appointments").header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(booking.replace("09:00:00", "09:30:00")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/patient/appointments").header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+
+        mockMvc.perform(patch(statusPath).header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
+        mockMvc.perform(get(publicHospital)).andExpect(status().isOk());
+        mockMvc.perform(get(catalog).param("city", "Dhaka"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[?(@.code == 'DCM01')]").isNotEmpty());
     }
 
     private String loginAndGetToken(String email, String password) throws Exception {
