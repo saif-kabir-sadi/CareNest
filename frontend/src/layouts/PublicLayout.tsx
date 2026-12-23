@@ -6,6 +6,7 @@ import { HeaderActions } from "./HeaderActions"
 export function PublicLayout() {
   const { pathname } = useLocation()
   const isHome = pathname === "/"
+  const pageKey = pathname === "/login" || pathname === "/register" ? "/auth" : pathname
   return <div className={isHome ? "min-h-dvh" : "bg-dot-grid min-h-dvh"}>
     <header className={isHome ? "glass-surface sticky top-0 z-30 border-b bg-[#fcfaf6]/95 dark:bg-background/95" : "glass-surface sticky top-0 z-30 border-b bg-background/90"}>
       {!isHome && <div className="brand-accent-bar" />}
@@ -25,7 +26,7 @@ export function PublicLayout() {
       </nav>
     </header>
     <main className={isHome ? "min-w-0 w-full" : "mx-auto min-w-0 max-w-7xl px-4 sm:px-6"}>
-      <AnimatedPage key={pathname}><Outlet /></AnimatedPage>
+      <AnimatedPage key={pageKey}><Outlet /></AnimatedPage>
     </main>
   </div>
 }
