@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
+import { motion, useReducedMotion } from "motion/react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -18,12 +19,18 @@ const demoAccounts = [
   ["Lab assistant", "lab", FlaskConical], ["Admin", "admin", ShieldCheck],
 ] as const
 
-export function AuthScreen({ signup = false }: { signup?: boolean }) {
+export default function AuthScreen() {
   const { login, registerPatient } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [selectedDemo, setSelectedDemo] = useState<string>()
   const navigate = useNavigate()
   const location = useLocation()
+  const signup = location.pathname === "/register"
+  const reducedMotion = useReducedMotion()
+  const title = useRef<HTMLHeadingElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const previousMode = useRef(signup)
+  const [formHeight, setFormHeight] = useState<number>()
   const returnTo = location.state?.returnTo
   const form = useForm({
     resolver: zodResolver(signup ? registerSchema : loginSchema.extend({
@@ -32,6 +39,27 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
     defaultValues: { email: "", password: "", fullName: "", phone: "" },
   })
   const { errors, isSubmitting } = form.formState
+  const { getValues, reset } = form
+
+  useLayoutEffect(() => {
+    if (previousMode.current === signup) return
+    previousMode.current = signup
+    reset({ email: getValues("email"), password: "", fullName: "", phone: "" })
+    setShowPassword(false)
+    setSelectedDemo(undefined)
+    title.current?.focus({ preventScroll: true })
+  }, [getValues, reset, signup])
+
+  useLayoutEffect(() => {
+    const panel = content.current
+    if (!panel) return
+    const measure = () => setFormHeight(Math.ceil(panel.getBoundingClientRect().height))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [])
+
   const submit = form.handleSubmit(async values => {
     try {
       const user = signup ? await registerPatient(values) : await login(values.email, values.password)
@@ -78,57 +106,66 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             <Link to="/register" state={{ returnTo }} aria-current={signup ? "page" : undefined}
               className="rounded-sm px-1 py-2 text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm">Register</Link>
           </nav>
-          <header className="mb-5 space-y-2">
-            <h1 id="auth-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">{signup ? "Create your patient account" : "Sign in to CareNest"}</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {signup ? "Book appointments and access your prescriptions and lab reports after your visit." : "Use your account to open your patient or staff portal."}
-            </p>
-          </header>
-          <form noValidate onSubmit={submit} className="grid min-w-0 gap-4">
-            {fields.filter(field => signup || field.name === "email" || field.name === "password").map(field => {
-              const password = field.name === "password"
-              const Icon = password ? LockKeyhole : field.name === "email" ? Mail : null
-              const helpId = field.name + "-help"
-              const errorId = field.name + "-error"
-              return (
-                <div key={field.name} className="grid min-w-0 gap-1.5">
-                  <Label htmlFor={field.name}>{field.label}</Label>
-                  <div className="relative min-w-0">
-                    {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"/>}
-                    <Input id={field.name} type={password && showPassword ? "text" : field.type} autoComplete={field.auto}
-                      className={`h-11 bg-card ${Icon ? "pl-9" : ""} ${password ? "pr-11" : ""}`}
-                      {...form.register(field.name, { onChange: () => setSelectedDemo(undefined) })}
-                      aria-required={field.name !== "phone"} aria-invalid={!!errors[field.name]}
-                      aria-describedby={errors[field.name] ? errorId : signup && password ? helpId : undefined}/>
-                    {password && <Button type="button" variant="ghost" size="icon"
-                      className="absolute top-1/2 right-1 -translate-y-1/2"
-                      onClick={() => setShowPassword(current => !current)} aria-label={showPassword ? "Hide password" : "Show password"}>
-                      {showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
-                    </Button>}
+          <motion.div initial={false} animate={{ height: reducedMotion ? "auto" : formHeight ?? "auto" }}
+            transition={{ duration: reducedMotion ? 0 : 0.22, ease: "easeOut" }}>
+            <div ref={content} className="flow-root min-w-0">
+              <motion.div key={signup ? "register" : "login"}
+                initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}>
+                <header className="mb-5 space-y-2">
+                  <h1 ref={title} tabIndex={-1} id="auth-title" className="outline-none text-2xl font-extrabold tracking-tight sm:text-3xl">{signup ? "Create your patient account" : "Sign in to CareNest"}</h1>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {signup ? "Book appointments and access your prescriptions and lab reports after your visit." : "Use your account to open your patient or staff portal."}
+                  </p>
+                </header>
+                <form noValidate onSubmit={submit} className="grid min-w-0 gap-4">
+                  {fields.filter(field => signup || field.name === "email" || field.name === "password").map(field => {
+                    const password = field.name === "password"
+                    const Icon = password ? LockKeyhole : field.name === "email" ? Mail : null
+                    const helpId = field.name + "-help"
+                    const errorId = field.name + "-error"
+                    return (
+                      <div key={field.name} className="grid min-w-0 gap-1.5">
+                        <Label htmlFor={field.name}>{field.label}</Label>
+                        <div className="relative min-w-0">
+                          {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"/>}
+                          <Input id={field.name} type={password && showPassword ? "text" : field.type} autoComplete={field.auto}
+                            className={`h-11 bg-card ${Icon ? "pl-9" : ""} ${password ? "pr-11" : ""}`}
+                            {...form.register(field.name, { onChange: () => setSelectedDemo(undefined) })}
+                            aria-required={field.name !== "phone"} aria-invalid={!!errors[field.name]}
+                            aria-describedby={errors[field.name] ? errorId : signup && password ? helpId : undefined}/>
+                          {password && <Button type="button" variant="ghost" size="icon"
+                            className="absolute top-1/2 right-1 -translate-y-1/2"
+                            onClick={() => setShowPassword(current => !current)} aria-label={showPassword ? "Hide password" : "Show password"}>
+                            {showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
+                          </Button>}
+                        </div>
+                        {errors[field.name] ? <small role="alert" id={errorId} className="text-destructive">{errors[field.name]?.message}</small> :
+                          signup && password && <small id={helpId} className="text-muted-foreground">Use at least 6 characters.</small>}
+                      </div>
+                    )
+                  })}
+                  {errors.root && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors.root.message}</p>}
+                  <Button disabled={isSubmitting} className="h-11 bg-[#096454] text-white hover:bg-[#084d40]">
+                    {isSubmitting ? "Please wait." : signup ? "Create account" : "Sign in"} <ArrowRight aria-hidden="true"/>
+                  </Button>
+                </form>
+                {!signup && <fieldset className="mt-6 min-w-0 rounded-md border bg-muted/45 p-3 sm:p-4">
+                  <legend className="px-1 text-sm font-bold">Try a demo account</legend>
+                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">Choose a role to fill the sign-in form with its demo credentials.</p>
+                  <div className="flex min-w-0 flex-wrap gap-2">
+                    {demoAccounts.map(([label, key, Icon]) => <Button key={key} type="button" variant={selectedDemo === key ? "secondary" : "outline"}
+                      size="sm" className="bg-card" aria-pressed={selectedDemo === key} disabled={isSubmitting}
+                      onClick={() => {
+                        setSelectedDemo(key)
+                        setShowPassword(false)
+                        form.reset({ email: key + "@carenest.local", password: key + "123" })
+                      }}><Icon aria-hidden="true"/>{label}</Button>)}
                   </div>
-                  {errors[field.name] ? <small role="alert" id={errorId} className="text-destructive">{errors[field.name]?.message}</small> :
-                    signup && password && <small id={helpId} className="text-muted-foreground">Use at least 6 characters.</small>}
-                </div>
-              )
-            })}
-            {errors.root && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errors.root.message}</p>}
-            <Button disabled={isSubmitting} className="h-11 bg-[#096454] text-white hover:bg-[#084d40]">
-              {isSubmitting ? "Please wait…" : signup ? "Create account" : "Sign in"} <ArrowRight aria-hidden="true"/>
-            </Button>
-          </form>
-          {!signup && <fieldset className="mt-6 min-w-0 rounded-md border bg-muted/45 p-3 sm:p-4">
-            <legend className="px-1 text-sm font-bold">Try a demo account</legend>
-            <p className="mb-3 text-xs leading-relaxed text-muted-foreground">Choose a role to fill the sign-in form with its demo credentials.</p>
-            <div className="flex min-w-0 flex-wrap gap-2">
-              {demoAccounts.map(([label, key, Icon]) => <Button key={key} type="button" variant={selectedDemo === key ? "secondary" : "outline"}
-                size="sm" className="bg-card" aria-pressed={selectedDemo === key} disabled={isSubmitting}
-                onClick={() => {
-                  setSelectedDemo(key)
-                  setShowPassword(false)
-                  form.reset({ email: key + "@carenest.local", password: key + "123" })
-                }}><Icon aria-hidden="true"/>{label}</Button>)}
+                </fieldset>}
+              </motion.div>
             </div>
-          </fieldset>}
+          </motion.div>
         </section>
       </div>
     </div>
