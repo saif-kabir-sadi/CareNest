@@ -1,66 +1,126 @@
-# CareNest — REST API Reference
+# CareNest REST API reference
 
-Base URL: `http://localhost:8080/api/v1`  
-Interactive Swagger UI: `http://localhost:8080/swagger-ui.html`
+Use the [local API base](http://localhost:8080/api/v1) and [Swagger UI](http://localhost:8080/swagger-ui.html). Protected routes require `Authorization: Bearer <token>`. Requests with JSON bodies use `Content-Type: application/json`.
 
-> **Note**: Endpoints are designed in clean REST style (`ResponseEntity<Dto>`, constructor-injected services, pagination via `PageResponseDto<T>`).
+Paginated endpoints accept zero-based `page` and `size` and return `content`, `page`, `size`, `totalElements`, `totalPages`, and `last`. Example dates use `YYYY-MM-DD`. Appointment statuses are `PENDING`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, and `CANCELLED`.
 
-## 1. Authentication (`/auth`)
-- `POST /auth/register` — Register a new Patient account (returns JWT + user info)
-- `POST /auth/login` — Authenticate any role (`PATIENT`, `DOCTOR`, `LAB_ASSISTANT`, `HOSPITAL_COMMITTEE`, `PLATFORM_ADMIN`)
-- `GET /auth/me` — Get current authenticated user profile
+## Health and authentication
 
-## 2. Public Catalog (`/public`)
-- `GET /public/hospitals` — Paginated hospitals list (`city`, `search`, `page`, `size`)
-- `GET /public/hospitals/{hospitalId}` — Hospital details
-- `GET /public/hospitals/{hospitalId}/doctors` — Paginated doctors under a hospital (`specialization`, `search`)
-- `GET /public/doctors/{doctorId}/schedules` — Weekly schedule slots for a doctor
-- `GET /public/doctors/{doctorId}/available-slots?date=YYYY-MM-DD` — Computed open booking slots for a specific date
+| Method and path | Behavior |
+| --- | --- |
+| `GET /health` | Public backend health check |
+| `POST /auth/register` | Create a Patient account and return `token` and `user` |
+| `POST /auth/login` | Sign in using `email` and `password` and return `token` and `user` |
+| `GET /auth/me` | Return the current authenticated user |
 
-## 3. Platform Admin (`/admin`) — `PLATFORM_ADMIN`
-- `POST /admin/hospitals` — Create a new hospital
-- `PUT /admin/hospitals/{hospitalId}` — Update hospital info
-- `POST /admin/hospitals/{hospitalId}/committee` — Create a Hospital Committee user for a hospital
+## Public catalog
 
-## 4. Hospital Committee (`/committee`) — `HOSPITAL_COMMITTEE`
-- `GET /committee/overview` — Hospital analytics & KPI summary
-- `GET /committee/doctors` — List doctors in own hospital
-- `POST /committee/doctors` — Add a new Doctor under own hospital
-- `PATCH /committee/doctors/{doctorId}/status` — Activate/deactivate doctor
-- `GET /committee/lab-assistants` — List lab assistants in own hospital
-- `POST /committee/lab-assistants` — Add a new Lab Assistant under own hospital
-- `POST /committee/doctors/{doctorId}/schedules` — Add schedule block for a hospital doctor
-- `DELETE /committee/schedules/{scheduleId}` — Remove a schedule block
-- `GET /committee/appointments` — View all appointments for own hospital (`date`, `status`)
-- `PATCH /committee/appointments/{appointmentId}/status` — Update appointment status / committee notes
-- `GET /committee/patients` — Search patients who have appointments/reports in own hospital
+| Method and path | Behavior |
+| --- | --- |
+| `GET /public/hospitals` | List active hospitals. Accepts `city`, `search`, `page`, and `size`. |
+| `GET /public/hospitals/{hospitalId}` | Get public hospital details |
+| `GET /public/hospitals/{hospitalId}/doctors` | List hospital doctors. Accepts `specialization`, `search`, `page`, and `size`. |
+| `GET /public/hospitals/{hospitalId}/specializations` | List the hospital's specialties |
+| `GET /public/doctors/{doctorId}` | Get a doctor profile |
+| `GET /public/doctors/{doctorId}/schedules` | List weekly schedule blocks |
+| `GET /public/doctors/{doctorId}/available-slots` | Get slots for the required `date` query parameter |
 
-## 5. Doctor (`/doctor`) — `DOCTOR`
-- `GET /doctor/profile` — Get own doctor profile
-- `GET /doctor/schedules` — View own schedules
-- `POST /doctor/schedules` — Add own schedule slot
-- `DELETE /doctor/schedules/{scheduleId}` — Delete own schedule slot
-- `GET /doctor/appointments` — View own appointments (`date`, `status`)
-- `GET /doctor/appointments/{appointmentId}/patient-summary` — View patient demographics, allergies, chronic conditions, past prescriptions & lab reports
-- `PATCH /doctor/appointments/{appointmentId}/status` — Mark `IN_PROGRESS` / `COMPLETED`
-- `POST /doctor/appointments/{appointmentId}/prescription` — Create & share digital prescription + care instructions
+## Platform Admin
 
-## 6. Lab Assistant (`/lab`) — `LAB_ASSISTANT`
-- `GET /lab/patients` — List/search patients registered or visiting own hospital
-- `GET /lab/reports` — List lab reports uploaded in own hospital
-- `POST /lab/reports` (`multipart/form-data`) — Upload PDF/image lab report + structured findings for a patient
+| Method and path | Behavior |
+| --- | --- |
+| `GET /admin/activity` | Return the last seven days of network activity |
+| `GET /admin/hospitals` | Paginate hospitals, including inactive ones |
+| `POST /admin/hospitals` | Create a hospital |
+| `PUT /admin/hospitals/{hospitalId}` | Update hospital details |
+| `PATCH /admin/hospitals/{hospitalId}/status` | Activate or deactivate via `{"active": true}` or `{"active": false}` |
+| `POST /admin/hospitals/{hospitalId}/committee` | Create a committee account for an active hospital |
 
-## 7. Patient (`/patient`) — `PATIENT`
-- `GET /patient/profile` / `PUT /patient/profile` — View & update health profile (blood group, allergies, chronic conditions, emergency contact)
-- `POST /patient/appointments` — Book online appointment (validates schedule & prevents double-booking)
-- `GET /patient/appointments` — View own appointments
-- `PATCH /patient/appointments/{appointmentId}/cancel` — Cancel own upcoming appointment
-- `GET /patient/prescriptions` — List own prescriptions
-- `GET /patient/prescriptions/{prescriptionId}` — View full prescription + care instructions
-- `GET /patient/prescriptions/{prescriptionId}/pdf` — Download formatted Prescription PDF
-- `GET /patient/lab-reports` — List own lab reports
-- `GET /patient/lab-reports/{reportId}/download` — Download/view uploaded lab report file
+## Hospital Committee
 
-## 8. Notifications (`/notifications`) — Authenticated Users
-- `GET /notifications` — List unread/recent notifications
-- `PATCH /notifications/{id}/read` — Mark notification as read
+| Method and path | Behavior |
+| --- | --- |
+| `GET /committee/overview` | Get KPIs for the assigned hospital |
+| `GET /committee/activity` | Return the last seven days of hospital activity |
+| `GET /committee/doctors`, `POST /committee/doctors` | Paginate hospital doctors or create a doctor account and profile |
+| `PATCH /committee/doctors/{doctorId}/status` | Set `active` for a doctor in the hospital |
+| `POST /committee/doctors/{doctorId}/schedules` | Add a schedule block |
+| `DELETE /committee/schedules/{scheduleId}` | Remove a hospital schedule block |
+| `GET /committee/lab-assistants`, `POST /committee/lab-assistants` | Paginate or create hospital lab assistant accounts |
+| `GET /committee/appointments` | Paginate hospital appointments with optional `date` and `status` filters |
+| `PATCH /committee/appointments/{appointmentId}/status` | Update `status` and optional `committeeNotes` |
+| `GET /committee/lab-reports` | Paginate the hospital's report audit |
+| `GET /committee/patients` | Paginate basic active-patient results with optional `search`. The broadcast patient audience has separate hospital eligibility rules. |
+
+## Doctor
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /doctor/profile` | Get the signed-in doctor's profile |
+| `GET /doctor/schedules`, `POST /doctor/schedules` | List or add personal schedule blocks |
+| `DELETE /doctor/schedules/{scheduleId}` | Remove a personal schedule block |
+| `GET /doctor/appointments` | Paginate the doctor's appointments with optional `date` and `status` filters. The portal applies name, email, and token search to the fetched visits. |
+| `GET /doctor/appointments/{appointmentId}/patient-summary` | Get patient profile and clinical history for the doctor's appointment |
+| `PATCH /doctor/appointments/{appointmentId}/status` | Update clinical visit status via `status` |
+| `POST /doctor/appointments/{appointmentId}/prescription` | Create and share a prescription with care instructions |
+| `GET /doctor/prescriptions` | Paginate prescriptions issued by the doctor |
+| `GET /doctor/prescriptions/{prescriptionId}/pdf` | Download an authorized prescription PDF |
+| `GET /doctor/lab-reports/{reportId}/download` | Download an authorized lab report file |
+
+## Lab Assistant
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /lab/patients` | Paginate active-patient results with optional `search` |
+| `GET /lab/reports` | Paginate reports in the assigned hospital |
+| `POST /lab/reports` | Upload a report to the assigned hospital |
+| `GET /lab/reports/{reportId}/download` | Download an authorized hospital report |
+
+Upload with `multipart/form-data`. Required fields are `patientId`, `testName`, and `file`. Optional fields are `appointmentId`, `testCategory`, `resultSummary`, `referenceRange`, `statusFlag`, and `remarks`. An appointment, if supplied, must match the patient and hospital. The file must be PDF, PNG, or JPEG. The server allows files up to 10 MB and multipart requests up to 12 MB.
+
+## Patient
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /patient/profile`, `PUT /patient/profile` | Read or update the signed-in patient's health profile |
+| `GET /patient/appointments`, `POST /patient/appointments` | Paginate personal appointments or book a slot |
+| `PATCH /patient/appointments/{appointmentId}/cancel` | Cancel an eligible personal appointment |
+| `GET /patient/prescriptions` | Paginate personal prescriptions |
+| `GET /patient/prescriptions/{prescriptionId}` | Get a prescription and its care instructions |
+| `GET /patient/prescriptions/{prescriptionId}/pdf` | Download a generated prescription PDF |
+| `GET /patient/lab-reports` | Paginate personal lab reports |
+| `GET /patient/lab-reports/{reportId}/download` | Download a lab report file |
+
+## Notifications
+
+All signed-in roles can use their inbox.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /notifications` | Paginate personal notifications, newest first. The default size is 15 and the maximum is 50. |
+| `GET /notifications/unread-count` | Return `{"unreadCount": 0}` with the current unread total |
+| `PATCH /notifications/{notificationId}/read` | Mark an owned notification as read and return 204 |
+| `PATCH /notifications/read-all` | Mark all personal notifications as read and return 204 |
+
+### Broadcasts
+
+| Sender | Audience | Eligible recipients |
+| --- | --- | --- |
+| Platform Admin | `PATIENTS` | Active Patient accounts across the network |
+| Platform Admin | `COMMITTEES` | Active Hospital Committee accounts across the network |
+| Hospital Committee | `PATIENTS` | Active patients with at least one non-cancelled appointment at the sender's hospital |
+| Hospital Committee | `DOCTORS` | Active Doctor accounts assigned to the sender's hospital |
+| Hospital Committee | `LAB_ASSISTANTS` | Active Lab Assistant accounts assigned to the sender's hospital |
+
+Call `GET /notifications/broadcast/recipients?audience=PATIENTS` to preview the recipient count. It returns `{"count": N}`. Send the confirmed count in the `POST /notifications/broadcast` request body.
+
+```json
+{
+  "audience": "PATIENTS",
+  "title": "Clinic hours update",
+  "message": "The outpatient desk opens at 9 a.m. on Monday.",
+  "expectedCount": 3
+}
+```
+
+The title and message must be non-blank and are limited to 150 and 2,000 characters. The expected count must be positive. A successful send returns `{"count": N}`, representing the number of inbox entries created. A count mismatch returns HTTP 400 and rolls back the send. An audience outside the sender's permissions returns HTTP 403.
