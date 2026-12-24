@@ -40,6 +40,7 @@ export const navigation: Record<Role, Destination[]> = {
     { label: "Doctors & schedules", to: "/committee/doctors", icon: Stethoscope },
     { label: "Lab assistants", to: "/committee/lab", icon: Users },
     { label: "Report audit", to: "/committee/reports", icon: ClipboardList },
+    { label: "Send notification", to: "/committee/notifications", icon: Bell },
   ],
   LAB_ASSISTANT: [
     { label: "Upload report", to: "/lab", icon: Upload },
@@ -49,5 +50,6 @@ export const navigation: Record<Role, Destination[]> = {
     { label: "Network overview", to: "/admin", icon: Building2 },
     { label: "Committee accounts", to: "/admin/committee", icon: Users },
     { label: "Hospitals", to: "/admin/hospitals", icon: Hospital },
+    { label: "Send notification", to: "/admin/notifications", icon: Bell },
   ],
 }

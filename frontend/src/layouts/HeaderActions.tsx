@@ -1,7 +1,8 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { Bell, LogOut, Moon, Sun } from "lucide-react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Bell, Check, LogOut, Moon, Sun } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
+import { toast } from "sonner"
 import api from "@/api/client"
 import { getDashboardPathForRole, useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
@@ -20,18 +21,29 @@ export function useUnread() {
     queryKey: ["notifications", user?.id, "count"],
     enabled: !!user,
     queryFn: async () => (await api.get<{ unreadCount: number }>("/notifications/unread-count")).data.unreadCount,
-    refetchInterval: 60000,
+    refetchInterval: 15000,
   }).data ?? 0
 }
 
 function Notifications({ id }: { id: number }) {
   const [open, setOpen] = useState(false)
   const count = useUnread()
+  const client = useQueryClient()
   const { data, isPending, isError } = useQuery({
     queryKey: ["notifications", id, "recent"],
     enabled: open,
     staleTime: 0,
+    refetchInterval: open ? 15000 : false,
     queryFn: async () => (await api.get<{ content: Notice[] }>("/notifications", { params: { size: 5 } })).data.content,
+  })
+  const read = useMutation({
+    mutationFn: (noticeId: number) => api.patch("/notifications/" + noticeId + "/read"),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["notifications", id] })
+      void client.invalidateQueries({ queryKey: ["clinical", id, "/notifications"] })
+      void client.invalidateQueries({ queryKey: ["clinical", id, "/notifications/unread-count"] })
+    },
+    onError: () => toast.error("Unable to mark the notification as read."),
   })
   return <DropdownMenu open={open} onOpenChange={setOpen}>
     <DropdownMenuTrigger asChild>
@@ -42,10 +54,14 @@ function Notifications({ id }: { id: number }) {
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-80 p-3 text-sm">
       <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-      {isPending ? "Loading…" : isError ? "Notifications unavailable" : !data.length ? "No notifications yet." :
-        data.map(item => <div key={item.id} className="border-t py-3">
-          <p className={item.read ? "" : "font-bold text-primary"}>{item.title}</p>
-          <p className="text-xs text-muted-foreground">{item.message}</p>
+      {isPending ? "Loading." : isError ? "Notifications unavailable" : !data.length ? "No notifications yet." :
+        data.map(item => <div key={item.id} className="min-w-0 border-t py-3">
+          <p className={item.read ? "break-words" : "break-words font-bold text-primary"}>{item.title}</p>
+          <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">{item.message}</p>
+          {!item.read && <DropdownMenuItem className="mt-1" disabled={read.isPending} onSelect={event => {
+            event.preventDefault()
+            read.mutate(item.id)
+          }}><Check className="size-4" aria-hidden="true"/> Mark read</DropdownMenuItem>}
         </div>)}
       <DropdownMenuItem>Close</DropdownMenuItem>
     </DropdownMenuContent>
