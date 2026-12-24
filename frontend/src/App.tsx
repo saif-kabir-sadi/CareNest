@@ -28,6 +28,8 @@ const ReportAudit = lazy(() => import("@/pages/committee/Audit"))
 const UploadReport = lazy(() => import("@/pages/lab/Upload"))
 const LabReports = lazy(() => import("@/pages/lab/Reports"))
 
+const BroadcastNotifications = lazy(() => import("@/pages/operations/BroadcastNotifications"))
+
 const AdminOverview = lazy(() => import("@/pages/admin/Overview"))
 const AdminHospitals = lazy(() => import("@/pages/admin/Hospitals"))
 const AdminCommittee = lazy(() => import("@/pages/admin/Committee"))
@@ -66,6 +68,7 @@ export default function App() {
               <Route path="doctors" element={<CommitteeDoctors/>}/>
               <Route path="lab" element={<LabStaff/>}/>
               <Route path="reports" element={<ReportAudit/>}/>
+              <Route path="notifications" element={<BroadcastNotifications/>}/>
             </Route>
             <Route path="/lab" element={<ProtectedRoute role="LAB_ASSISTANT"><ClinicalLayout role="LAB_ASSISTANT"/></ProtectedRoute>}>
               <Route index element={<UploadReport/>}/>
@@ -75,6 +78,7 @@ export default function App() {
               <Route index element={<AdminOverview/>}/>
               <Route path="hospitals" element={<AdminHospitals/>}/>
               <Route path="committee" element={<AdminCommittee/>}/>
+              <Route path="notifications" element={<BroadcastNotifications/>}/>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
