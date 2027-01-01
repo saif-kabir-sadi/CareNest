@@ -84,6 +84,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             """)
     int findMaxTokenNumber(@Param("doctorId") Long doctorId, @Param("date") LocalDate date);
 
+    boolean existsByHospitalIdAndPatientIdAndStatusNot(Long hospitalId, Long patientId, AppointmentStatus status);
+
+    boolean existsByHospitalIdAndDoctorUserIdAndPatientIdAndStatusNot(
+            Long hospitalId, Long doctorUserId, Long patientId, AppointmentStatus status);
+
     long countByHospitalIdAndAppointmentDate(Long hospitalId, LocalDate date);
 
     @Query("""

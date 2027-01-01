@@ -21,6 +21,9 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
     boolean existsByAppointmentId(Long appointmentId);
 
     @EntityGraph(attributePaths = {"hospital", "doctor", "doctor.user", "patient", "appointment"})
+    Page<Prescription> findByPatientIdAndHospitalIdOrderByCreatedAtDesc(Long patientId, Long hospitalId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"appointment", "hospital", "doctor", "doctor.user", "patient"})
     Page<Prescription> findByPatientIdOrderByCreatedAtDesc(Long patientId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"hospital", "doctor", "doctor.user", "patient", "appointment"})

@@ -174,7 +174,9 @@ class ClinicalWorkflowIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn();
-        String patient2Token = objectMapper.readTree(p2Res.getResponse().getContentAsString()).get("token").asText();
+        JsonNode p2Node = objectMapper.readTree(p2Res.getResponse().getContentAsString());
+        String patient2Token = p2Node.get("token").asText();
+        long patient2Id = p2Node.get("user").get("id").asLong();
 
         // Patient 1 updates medical profile
         mockMvc.perform(put("/api/v1/patient/profile")
@@ -225,13 +227,44 @@ class ClinicalWorkflowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
+        mockMvc.perform(get("/api/v1/lab/patients")
+                        .header("Authorization", "Bearer " + labToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(patient1Id));
+        mockMvc.perform(get("/api/v1/committee/patients")
+                        .param("search", "nadia")
+                        .header("Authorization", "Bearer " + committeeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
         // Lab Assistant uploads a PDF lab report for Patient 1
+        var pdfOutput = new java.io.ByteArrayOutputStream();
+        var document = new com.lowagie.text.Document();
+        com.lowagie.text.pdf.PdfWriter.getInstance(document, pdfOutput);
+        document.open();
+        document.add(new com.lowagie.text.Paragraph("CareNest Lab Report Test"));
+        document.close();
         MockMultipartFile reportFile = new MockMultipartFile(
                 "file",
                 "cbc_lipid_profile.pdf",
                 "application/pdf",
-                "%PDF-1.4\n%CareNest Lab Report Test\n".getBytes(StandardCharsets.UTF_8)
+                pdfOutput.toByteArray()
         );
+        mockMvc.perform(multipart("/api/v1/lab/reports")
+                        .file(reportFile)
+                        .param("patientId", String.valueOf(patient2Id))
+                        .param("testName", "Out-of-scope report")
+                        .header("Authorization", "Bearer " + labToken))
+                .andExpect(status().isForbidden());
+        MockMultipartFile invalidPdf = new MockMultipartFile(
+                "file", "invalid.pdf", "application/pdf", "Not a PDF file".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/v1/lab/reports")
+                        .file(invalidPdf)
+                        .param("patientId", String.valueOf(patient1Id))
+                        .param("testName", "Invalid upload")
+                        .header("Authorization", "Bearer " + labToken))
+                .andExpect(status().isBadRequest());
         MvcResult labRes = mockMvc.perform(multipart("/api/v1/lab/reports")
                         .file(reportFile)
                         .param("patientId", String.valueOf(patient1Id))

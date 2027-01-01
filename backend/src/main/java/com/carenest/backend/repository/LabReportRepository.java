@@ -20,6 +20,9 @@ public interface LabReportRepository extends JpaRepository<LabReport, Long> {
     Optional<LabReport> findWithDetailsById(Long id);
 
     @EntityGraph(attributePaths = {"hospital", "patient", "uploadedBy", "appointment"})
+    Page<LabReport> findByPatientIdAndHospitalIdOrderByUploadedAtDesc(Long patientId, Long hospitalId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"hospital", "patient", "appointment", "uploadedBy"})
     Page<LabReport> findByPatientIdOrderByUploadedAtDesc(Long patientId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"hospital", "patient", "uploadedBy", "appointment"})

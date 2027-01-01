@@ -32,9 +32,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
             SELECT u FROM User u
             WHERE u.role = com.carenest.backend.model.Role.PATIENT
               AND u.active = true
+              AND EXISTS (
+                  SELECT 1 FROM Appointment a
+                  WHERE a.patient.id = u.id AND a.hospital.id = :hospitalId
+                    AND a.status <> com.carenest.backend.model.AppointmentStatus.CANCELLED
+              )
               AND (:search = '' OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%'))
                    OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%'))
                    OR LOWER(COALESCE(u.phone, '')) LIKE LOWER(CONCAT('%', :search, '%')))
             """)
-    Page<User> searchActivePatients(@Param("search") String search, Pageable pageable);
+    Page<User> searchHospitalPatients(@Param("hospitalId") Long hospitalId, @Param("search") String search, Pageable pageable);
 }

@@ -128,22 +128,23 @@ public class PrescriptionServiceImplement implements PrescriptionService {
         Appointment appointment = appointmentRepository.findWithDetailsById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
 
-        if (!appointment.getDoctor().getId().equals(doctor.getId())) {
-            throw new ForbiddenOperationException("Cannot view patient details for another doctor's appointment");
+        if (!appointment.getDoctor().getId().equals(doctor.getId())
+                || appointment.getStatus() == AppointmentStatus.CANCELLED) {
+            throw new ForbiddenOperationException("Cannot view patient details for this appointment");
         }
 
         Long patientId = appointment.getPatient().getId();
         PatientProfile profile = patientProfileRepository.findByUserId(patientId).orElse(null);
 
         List<PrescriptionDto> pastRx = prescriptionRepository
-                .findByPatientIdOrderByCreatedAtDesc(patientId, PageRequest.of(0, 10))
+                .findByPatientIdAndHospitalIdOrderByCreatedAtDesc(patientId, doctor.getHospital().getId(), PageRequest.of(0, 10))
                 .getContent()
                 .stream()
                 .map(this::toDto)
                 .toList();
 
         List<LabReportDto> reports = labReportRepository
-                .findByPatientIdOrderByUploadedAtDesc(patientId, PageRequest.of(0, 15))
+                .findByPatientIdAndHospitalIdOrderByUploadedAtDesc(patientId, doctor.getHospital().getId(), PageRequest.of(0, 15))
                 .getContent()
                 .stream()
                 .map(LabReportDto::from)
@@ -197,10 +198,13 @@ public class PrescriptionServiceImplement implements PrescriptionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Prescription not found"));
 
         boolean isPatientOwner = viewer.getRole() == Role.PATIENT && rx.getPatient().getId().equals(viewer.getId());
-        boolean isHospitalStaff = (viewer.getRole() == Role.DOCTOR || viewer.getRole() == Role.HOSPITAL_COMMITTEE)
-                && rx.getHospital().getId().equals(viewer.getHospitalId());
+        Long hospitalId = rx.getHospital().getId();
+        boolean isTreatingDoctor = viewer.getRole() == Role.DOCTOR && hospitalId.equals(viewer.getHospitalId())
+                && (rx.getDoctor().getUser().getId().equals(viewer.getId())
+                    || appointmentRepository.existsByHospitalIdAndDoctorUserIdAndPatientIdAndStatusNot(
+                            hospitalId, viewer.getId(), rx.getPatient().getId(), AppointmentStatus.CANCELLED));
 
-        if (!isPatientOwner && !isHospitalStaff) {
+        if (!isPatientOwner && !isTreatingDoctor) {
             throw new ForbiddenOperationException("Not authorized to view this prescription");
         }
         return rx;

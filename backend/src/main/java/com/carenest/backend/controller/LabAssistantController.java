@@ -41,7 +41,7 @@ public class LabAssistantController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Pageable pageable = PageRequest.of(page, Math.min(size, 50), Sort.by("fullName").ascending());
-        return ResponseEntity.ok(patientProfileService.searchActivePatients(search, pageable));
+        return ResponseEntity.ok(patientProfileService.searchHospitalPatients(SecurityUtils.requireHospitalScope(), search, pageable));
     }
 
     @GetMapping("/reports")
