@@ -1,6 +1,8 @@
 package com.carenest.backend.config;
 
 import com.carenest.backend.security.JwtAuthenticationFilter;
+import com.carenest.backend.security.BrowserSessionAuthentication;
+import com.carenest.backend.security.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -29,6 +32,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final boolean production;
+    private final boolean testBearer;
 
     @Value("${carenest.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
     private String allowedOrigins;
@@ -36,19 +40,30 @@ public class SecurityConfig {
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, Environment environment) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.production = environment.matchesProfiles("production");
+        this.testBearer = environment.matchesProfiles("test") && !environment.matchesProfiles("production")
+                && environment.getProperty("carenest.auth.test-bearer", Boolean.class, true);
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CustomUserDetailsService users) throws Exception {
+        if (testBearer) {
+            http.csrf(AbstractHttpConfigurer::disable)
+                    .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        }
         http
-                .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        (request, response, error) -> response.setStatus(401)))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.NEVER))
+                .addFilterAfter(new BrowserSessionAuthentication(users), CsrfFilter.class)
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(
                             "/api/v1/health",
                             "/api/v1/auth/register",
                             "/api/v1/auth/login",
+                            "/api/v1/auth/csrf",
                             "/api/v1/public/**"
                     ).permitAll();
                     if (production) {
@@ -57,8 +72,7 @@ public class SecurityConfig {
                         auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll();
                     }
                     auth.anyRequest().authenticated();
-                })
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                });
         if (production) {
             http.headers(headers -> headers
                     .contentSecurityPolicy(policy ->
@@ -83,7 +97,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-CSRF-TOKEN"));
         config.setExposedHeaders(List.of("Content-Disposition"));
         config.setAllowCredentials(true);
 

@@ -1,5 +1,8 @@
 package com.carenest.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class AuthResponseDto {
     private String token;
     private UserSummaryDto user;

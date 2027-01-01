@@ -5,12 +5,18 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 const api = axios.create({
   baseURL: API_BASE,
   timeout: 15000,
+  withCredentials: true,
 });
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('carenest_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+api.interceptors.request.use(async (config) => {
+  const method = config.method?.toUpperCase();
+  if (method && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const { data } = await axios.get(API_BASE + '/auth/csrf', {
+      withCredentials: true,
+      timeout: 15000,
+      signal: config.signal,
+    });
+    config.headers['X-CSRF-TOKEN'] = data.token;
   }
   return config;
 });
@@ -18,10 +24,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 &&
-        error.config?.headers?.Authorization === `Bearer ${localStorage.getItem('carenest_token')}`) {
-      localStorage.removeItem('carenest_token');
-      localStorage.removeItem('carenest_user');
+    if (error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
       window.dispatchEvent(new Event('carenest:expired'));
     }
     return Promise.reject(error);

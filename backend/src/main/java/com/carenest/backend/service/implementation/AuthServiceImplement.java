@@ -20,6 +20,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.core.env.Environment;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -30,17 +31,20 @@ public class AuthServiceImplement implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final boolean testBearer;
 
     public AuthServiceImplement(UserRepository userRepository,
                                 PatientProfileRepository patientProfileRepository,
                                 PasswordEncoder passwordEncoder,
                                 AuthenticationManager authenticationManager,
-                                JwtService jwtService) {
+                                JwtService jwtService, Environment environment) {
         this.userRepository = userRepository;
         this.patientProfileRepository = patientProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.testBearer = environment.matchesProfiles("test") && !environment.matchesProfiles("production")
+                && environment.getProperty("carenest.auth.test-bearer", Boolean.class, true);
     }
 
     @Override
@@ -65,7 +69,7 @@ public class AuthServiceImplement implements AuthService {
         profile.setUser(saved);
         patientProfileRepository.save(profile);
 
-        String token = jwtService.generateToken(new UserPrincipal(saved));
+        String token = testBearer ? jwtService.generateToken(new UserPrincipal(saved)) : null;
         return new AuthResponseDto(token, UserSummaryDto.from(saved));
     }
 
@@ -79,7 +83,7 @@ public class AuthServiceImplement implements AuthService {
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        String token = jwtService.generateToken(principal);
+        String token = testBearer ? jwtService.generateToken(principal) : null;
         return new AuthResponseDto(token, UserSummaryDto.from(user));
     }
 

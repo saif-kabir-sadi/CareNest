@@ -1,59 +1,67 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query"
 import api from "@/api/client"
 import { navigation, type Role } from "@/config/navigation"
 
 type User = { id: number; fullName: string; role: Role; email: string; hospitalName?: string }
-type Session = { token: string; user: User }
-
-function restore() {
-  try {
-    const token = localStorage.getItem("carenest_token")
-    const user: User = JSON.parse(localStorage.getItem("carenest_user") ?? "null")
-    if (token && user?.id && Object.hasOwn(navigation, user.role)) return { token, user }
-  } catch { /* Ignore invalid saved sessions. */ }
-  return null
-}
-
 function useSession() {
-  const [session, setSession] = useState(restore)
+  const [user, setUser] = useState<User>()
+  const [loading, setLoading] = useState(true)
   const client = useQueryClient()
+  const pending = useRef<AbortController | null>(null)
+
   useEffect(() => {
-    function sync() {
+    const abort = new AbortController()
+    pending.current = abort
+    try {
+      localStorage.removeItem("carenest_token")
+      localStorage.removeItem("carenest_user")
+    } catch { /* Storage can be unavailable in private browser contexts. */ }
+
+    function clear() {
+      pending.current?.abort()
       client.clear()
-      setSession(restore())
+      setUser(undefined)
+      setLoading(false)
     }
-    function storage(event: StorageEvent) {
-      if (!event.key || ["carenest_token", "carenest_user"].includes(event.key)) sync()
-    }
-    window.addEventListener("storage", storage)
-    window.addEventListener("carenest:expired", sync)
+
+    window.addEventListener("carenest:expired", clear)
+    api.get<User>("/auth/me", { signal: abort.signal })
+      .then(({ data }) => { if (!abort.signal.aborted) setUser(data) })
+      .catch(() => { if (!abort.signal.aborted) setUser(undefined) })
+      .finally(() => { if (!abort.signal.aborted) setLoading(false) })
+
     return () => {
-      window.removeEventListener("storage", storage)
-      window.removeEventListener("carenest:expired", sync)
+      abort.abort()
+      window.removeEventListener("carenest:expired", clear)
     }
   }, [client])
 
   async function authenticate(path: string, payload: object) {
-    const { data } = await api.post<Session>(path, payload)
-    localStorage.setItem("carenest_token", data.token)
-    localStorage.setItem("carenest_user", JSON.stringify(data.user))
+    const { data } = await api.post<{ user: User }>(path, payload)
+    pending.current?.abort()
     client.clear()
-    setSession(data)
+    setUser(data.user)
+    setLoading(false)
     return data.user
   }
 
-  function logout() {
-    localStorage.removeItem("carenest_token")
-    localStorage.removeItem("carenest_user")
+  async function logout() {
+    try {
+      await api.post("/auth/logout")
+    } catch (error) {
+      if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error
+    }
+    pending.current?.abort()
     client.clear()
-    setSession(null)
+    setUser(undefined)
+    setLoading(false)
   }
 
   return {
-    user: session?.user,
-    token: session?.token,
-    isAuthenticated: !!session,
+    user, loading,
+    isAuthenticated: !!user,
     login: (email: string, password: string) => authenticate("/auth/login", { email, password }),
     registerPatient: (payload: object) => authenticate("/auth/register", payload),
     logout,

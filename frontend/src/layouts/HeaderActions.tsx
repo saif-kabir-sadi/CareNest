@@ -90,7 +90,10 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
           <DropdownMenuLabel>{user.fullName}</DropdownMenuLabel>
           <DropdownMenuItem asChild><Link to={getDashboardPathForRole(user.role)}>Dashboard</Link></DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => { logout(); navigate("/login", { replace: true }) }}><LogOut size={16} />Sign out</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => {
+            void logout().then(() => navigate("/login", { replace: true }))
+              .catch(() => toast.error("Unable to sign out. Try again."))
+          }}><LogOut size={16} />Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </> : <>
