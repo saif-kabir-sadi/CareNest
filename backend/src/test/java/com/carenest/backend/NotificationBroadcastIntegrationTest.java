@@ -11,12 +11,13 @@ import com.carenest.backend.repository.DoctorProfileRepository;
 import com.carenest.backend.repository.HospitalRepository;
 import com.carenest.backend.repository.NotificationRepository;
 import com.carenest.backend.repository.UserRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Map;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -71,21 +73,21 @@ class NotificationBroadcastIntegrationTest {
         visit(firstProfile, inactive, AppointmentStatus.PENDING, 4);
         visit(otherProfile, outside, AppointmentStatus.CONFIRMED, 1);
 
-        String committeeToken = login(committee);
-        String adminToken = login(admin);
-        String patientToken = login(patient);
-        preview(committeeToken, "PATIENTS").andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
-        preview(committeeToken, "COMMITTEES").andExpect(status().isForbidden());
-        preview(adminToken, "LAB_ASSISTANTS").andExpect(status().isForbidden());
-        send(patientToken, "PATIENTS", 1).andExpect(status().isForbidden());
-        send(committeeToken, "COMMITTEES", 1).andExpect(status().isForbidden());
-        send(adminToken, "DOCTORS", 1).andExpect(status().isForbidden());
-        send(committeeToken, "PATIENTS", 2).andExpect(status().isBadRequest());
+        MockHttpSession committeeSession = login(committee);
+        MockHttpSession adminSession = login(admin);
+        MockHttpSession patientSession = login(patient);
+        preview(committeeSession, "PATIENTS").andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
+        preview(committeeSession, "COMMITTEES").andExpect(status().isForbidden());
+        preview(adminSession, "LAB_ASSISTANTS").andExpect(status().isForbidden());
+        send(patientSession, "PATIENTS", 1).andExpect(status().isForbidden());
+        send(committeeSession, "COMMITTEES", 1).andExpect(status().isForbidden());
+        send(adminSession, "DOCTORS", 1).andExpect(status().isForbidden());
+        send(committeeSession, "PATIENTS", 2).andExpect(status().isBadRequest());
         assertEquals(0, unread(patient));
 
-        send(committeeToken, "PATIENTS", 1).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
-        send(committeeToken, "DOCTORS", 1).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
-        send(committeeToken, "LAB_ASSISTANTS", 1).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
+        send(committeeSession, "PATIENTS", 1).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
+        send(committeeSession, "DOCTORS", 1).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
+        send(committeeSession, "LAB_ASSISTANTS", 1).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
         assertEquals(1, unread(patient));
         assertEquals(1, unread(firstDoctor));
         assertEquals(1, unread(lab));
@@ -95,41 +97,41 @@ class NotificationBroadcastIntegrationTest {
         assertEquals(0, unread(otherLab));
         assertEquals(0, unread(inactive));
 
-        send(adminToken, "COMMITTEES", recipientCount(adminToken, "COMMITTEES")).andExpect(status().isOk());
-        send(adminToken, "PATIENTS", recipientCount(adminToken, "PATIENTS")).andExpect(status().isOk());
+        send(adminSession, "COMMITTEES", recipientCount(adminSession, "COMMITTEES")).andExpect(status().isOk());
+        send(adminSession, "PATIENTS", recipientCount(adminSession, "PATIENTS")).andExpect(status().isOk());
         assertEquals(1, unread(committee));
         assertEquals(1, unread(otherCommittee));
         assertEquals(2, unread(patient));
         assertEquals(1, unread(outside));
         assertEquals(1, unread(cancelled));
         assertEquals(0, unread(inactive));
-        mvc.perform(get("/api/v1/notifications").header("Authorization", "Bearer " + patientToken))
+        mvc.perform(get("/api/v1/notifications").session(patientSession).with(csrf().asHeader()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].title").value("Service notice"))
                 .andExpect(jsonPath("$.content[0].type").value("ANNOUNCEMENT"));
     }
 
     private long unread(User user) { return notifications.countByUserIdAndReadFalse(user.getId()); }
 
-    private long recipientCount(String token, String audience) throws Exception {
+    private long recipientCount(MockHttpSession token, String audience) throws Exception {
         return json.readTree(preview(token, audience).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString()).get("count").asLong();
     }
 
-    private ResultActions preview(String token, String audience) throws Exception {
-        return mvc.perform(get(BROADCAST + "/recipients").header("Authorization", "Bearer " + token).param("audience", audience));
+    private ResultActions preview(MockHttpSession token, String audience) throws Exception {
+        return mvc.perform(get(BROADCAST + "/recipients").session(token).with(csrf().asHeader()).param("audience", audience));
     }
 
-    private ResultActions send(String token, String audience, long count) throws Exception {
-        return mvc.perform(post(BROADCAST).header("Authorization", "Bearer " + token)
+    private ResultActions send(MockHttpSession token, String audience, long count) throws Exception {
+        return mvc.perform(post(BROADCAST).session(token).with(csrf().asHeader())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
                         "audience", audience, "title", "Service notice", "message", "Sample message", "expectedCount", count))));
     }
 
-    private String login(User user) throws Exception {
-        var response = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+    private MockHttpSession login(User user) throws Exception {
+        var result = mvc.perform(post("/api/v1/auth/login").with(csrf().asHeader()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", PASSWORD))))
-                .andExpect(status().isOk()).andReturn().getResponse();
-        return json.readTree(response.getContentAsString()).get("token").asText();
+                .andExpect(status().isOk()).andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 
     private Hospital hospital(String code) {

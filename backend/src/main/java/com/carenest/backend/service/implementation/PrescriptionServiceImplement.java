@@ -25,9 +25,9 @@ import com.carenest.backend.repository.PrescriptionRepository;
 import com.carenest.backend.security.UserPrincipal;
 import com.carenest.backend.service.NotificationService;
 import com.carenest.backend.service.PrescriptionService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -222,7 +222,7 @@ public class PrescriptionServiceImplement implements PrescriptionService {
     private String serializeMedications(List<MedicationItemDto> medications) {
         try {
             return objectMapper.writeValueAsString(medications);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new BadRequestException("Invalid medications format");
         }
     }
@@ -234,7 +234,7 @@ public class PrescriptionServiceImplement implements PrescriptionService {
         try {
             return objectMapper.readValue(json, new TypeReference<>() {
             });
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return Collections.emptyList();
         }
     }

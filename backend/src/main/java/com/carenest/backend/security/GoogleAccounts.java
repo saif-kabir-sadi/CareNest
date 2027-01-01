@@ -46,7 +46,7 @@ public class GoogleAccounts {
         var linked = users.findByGoogleSubject(subject);
 
         if (linkUserId != null) {
-            User patient = users.findById(linkUserId).orElseThrow(this::denied);
+            User patient = users.findLockedById(linkUserId).orElseThrow(this::denied);
             if (!patient.isActive() || patient.getRole() != Role.PATIENT || !patient.getEmail().equalsIgnoreCase(email)
                     || linked.filter(user -> !user.getId().equals(linkUserId)).isPresent()
                     || (patient.getGoogleSubject() != null && !subject.equals(patient.getGoogleSubject()))) {

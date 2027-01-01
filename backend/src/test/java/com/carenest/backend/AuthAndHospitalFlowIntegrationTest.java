@@ -3,14 +3,15 @@ package com.carenest.backend;
 import com.carenest.backend.model.Role;
 import com.carenest.backend.model.User;
 import com.carenest.backend.repository.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +21,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -59,7 +61,7 @@ class AuthAndHospitalFlowIntegrationTest {
     @Test
     void fullHospitalOnboardingScheduleAndPatientRegistrationFlow() throws Exception {
         // 1. Login as Platform Admin
-        String adminToken = loginAndGetToken("superadmin@carenest.test", "admin123");
+        MockHttpSession adminSession = loginAndGetSession("superadmin@carenest.test", "admin123");
 
         // 2. Create two Hospitals
         String hospital1Payload = """
@@ -74,7 +76,7 @@ class AuthAndHospitalFlowIntegrationTest {
                 }
                 """;
         MvcResult h1Result = mockMvc.perform(post("/api/v1/admin/hospitals")
-                        .header("Authorization", "Bearer " + adminToken)
+                        .session(adminSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(hospital1Payload))
                 .andExpect(status().isCreated())
@@ -92,14 +94,14 @@ class AuthAndHospitalFlowIntegrationTest {
                 }
                 """;
         mockMvc.perform(post("/api/v1/admin/hospitals/" + hospital1Id + "/committee")
-                        .header("Authorization", "Bearer " + adminToken)
+                        .session(adminSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(committeePayload))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value("HOSPITAL_COMMITTEE"))
                 .andExpect(jsonPath("$.hospitalId").value(hospital1Id));
 
-        String committeeToken = loginAndGetToken("committee@dhakacare.test", "password123");
+        MockHttpSession committeeSession = loginAndGetSession("committee@dhakacare.test", "password123");
 
         // 4. Committee Adds a Doctor and Lab Assistant
         String doctorPayload = """
@@ -117,7 +119,7 @@ class AuthAndHospitalFlowIntegrationTest {
                 }
                 """;
         MvcResult docRes = mockMvc.perform(post("/api/v1/committee/doctors")
-                        .header("Authorization", "Bearer " + committeeToken)
+                        .session(committeeSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(doctorPayload))
                 .andExpect(status().isCreated())
@@ -134,7 +136,7 @@ class AuthAndHospitalFlowIntegrationTest {
                 }
                 """;
         mockMvc.perform(post("/api/v1/committee/lab-assistants")
-                        .header("Authorization", "Bearer " + committeeToken)
+                        .session(committeeSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(labPayload))
                 .andExpect(status().isCreated())
@@ -151,7 +153,7 @@ class AuthAndHospitalFlowIntegrationTest {
                 }
                 """;
         mockMvc.perform(post("/api/v1/committee/doctors/" + doctorId + "/schedules")
-                        .header("Authorization", "Bearer " + committeeToken)
+                        .session(committeeSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(schedulePayload))
                 .andExpect(status().isCreated())
@@ -159,7 +161,7 @@ class AuthAndHospitalFlowIntegrationTest {
 
         // 6. Verify Overview KPIs
         mockMvc.perform(get("/api/v1/committee/overview")
-                        .header("Authorization", "Bearer " + committeeToken))
+                        .session(committeeSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeDoctors").value(1))
                 .andExpect(jsonPath("$.activeLabAssistants").value(1))
@@ -174,17 +176,17 @@ class AuthAndHospitalFlowIntegrationTest {
                   "phone": "+8801700000009"
                 }
                 """;
-        MvcResult patientRes = mockMvc.perform(post("/api/v1/auth/register")
+        MvcResult patientRes = mockMvc.perform(post("/api/v1/auth/register").with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patientReg))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user.role").value("PATIENT"))
                 .andReturn();
-        String patientToken = objectMapper.readTree(patientRes.getResponse().getContentAsString()).get("token").asText();
+        MockHttpSession patientSession = (MockHttpSession) patientRes.getRequest().getSession(false);
 
         // Patient is forbidden from Committee endpoints
         mockMvc.perform(get("/api/v1/committee/overview")
-                        .header("Authorization", "Bearer " + patientToken))
+                        .session(patientSession).with(csrf().asHeader()))
                 .andExpect(status().isForbidden());
 
         // Public catalog & available slots check
@@ -205,17 +207,17 @@ class AuthAndHospitalFlowIntegrationTest {
         String booking = """
                 {"doctorId":%d,"appointmentDate":"%s","startTime":"09:00:00"}
                 """.formatted(doctorId, nextMonday);
-        mockMvc.perform(post("/api/v1/patient/appointments").header("Authorization", "Bearer " + patientToken)
+        mockMvc.perform(post("/api/v1/patient/appointments").session(patientSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content(booking))
                 .andExpect(status().isCreated());
         mockMvc.perform(get(publicHospital)).andExpect(status().isOk());
-        mockMvc.perform(patch(statusPath).header("Authorization", "Bearer " + patientToken)
+        mockMvc.perform(patch(statusPath).session(patientSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(patch(statusPath).header("Authorization", "Bearer " + adminToken)
+        mockMvc.perform(patch(statusPath).session(adminSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
-        mockMvc.perform(get("/api/v1/admin/hospitals").header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(get("/api/v1/admin/hospitals").session(adminSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.code == 'DCM01')].active", org.hamcrest.Matchers.hasItem(false)));
         mockMvc.perform(get(publicHospital)).andExpect(status().isNotFound());
@@ -225,13 +227,13 @@ class AuthAndHospitalFlowIntegrationTest {
         mockMvc.perform(get("/api/v1/public/doctors/" + doctorId + "/available-slots")
                         .param("date", nextMonday.toString()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(post("/api/v1/patient/appointments").header("Authorization", "Bearer " + patientToken)
+        mockMvc.perform(post("/api/v1/patient/appointments").session(patientSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content(booking.replace("09:00:00", "09:30:00")))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/v1/patient/appointments").header("Authorization", "Bearer " + patientToken))
+        mockMvc.perform(get("/api/v1/patient/appointments").session(patientSession).with(csrf().asHeader()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
 
-        mockMvc.perform(patch(statusPath).header("Authorization", "Bearer " + adminToken)
+        mockMvc.perform(patch(statusPath).session(adminSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
         mockMvc.perform(get(publicHospital)).andExpect(status().isOk());
@@ -239,14 +241,13 @@ class AuthAndHospitalFlowIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content[?(@.code == 'DCM01')]").isNotEmpty());
     }
 
-    private String loginAndGetToken(String email, String password) throws Exception {
+    private MockHttpSession loginAndGetSession(String email, String password) throws Exception {
         String body = objectMapper.writeValueAsString(java.util.Map.of("email", email, "password", password));
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login").with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
                 .andReturn();
-        JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
-        return json.get("token").asText();
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 }

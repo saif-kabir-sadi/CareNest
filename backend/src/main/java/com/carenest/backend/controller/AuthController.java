@@ -8,6 +8,7 @@ import com.carenest.backend.service.AuthService;
 import com.carenest.backend.service.PasswordRecoveryService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import com.carenest.backend.security.GoogleLoginFlow;
@@ -28,21 +29,25 @@ public class AuthController {
     private final SignInThrottle throttle;
     private final GoogleLoginFlow google;
     private final PasswordRecoveryService recovery;
+    private final int minimumPasswordLength;
 
     @Value("${carenest.seed.enabled:false}")
     private boolean demoEnabled;
 
-    public AuthController(AuthService authService, SignInThrottle throttle, GoogleLoginFlow google, PasswordRecoveryService recovery) {
+    public AuthController(AuthService authService, SignInThrottle throttle, GoogleLoginFlow google, PasswordRecoveryService recovery, Environment environment) {
         this.authService = authService;
         this.throttle = throttle;
         this.google = google;
         this.recovery = recovery;
+        this.minimumPasswordLength = environment.matchesProfiles("production") ? 12 : 6;
     }
 
+    record AuthOptions(boolean googleEnabled, boolean demoEnabled, boolean passwordRecoveryEnabled,
+                       int minimumPasswordLength) {}
+
     @GetMapping("/options")
-    public Map<String, Boolean> options() {
-        return Map.of("googleEnabled", google.enabled(), "demoEnabled", demoEnabled,
-                "passwordRecoveryEnabled", recovery.enabled());
+    public AuthOptions options() {
+        return new AuthOptions(google.enabled(), demoEnabled, recovery.enabled(), minimumPasswordLength);
     }
 
     record GoogleLinkRequest(@NotBlank @Size(max = 72) String password) {}

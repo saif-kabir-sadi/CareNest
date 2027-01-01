@@ -48,6 +48,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiErrorDto> handleUnauthorized(AuthenticationException ex, HttpServletRequest request) {
+        LOGGER.warn("security_event=password_sign_in_denied");
         return buildError(HttpStatus.UNAUTHORIZED, "Invalid email or password", request.getRequestURI(), null);
     }
 

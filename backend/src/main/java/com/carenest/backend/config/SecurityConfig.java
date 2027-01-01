@@ -1,13 +1,11 @@
 package com.carenest.backend.config;
 
-import com.carenest.backend.security.JwtAuthenticationFilter;
 import com.carenest.backend.exception.BadRequestException;
 import com.carenest.backend.security.BrowserSessionAuthentication;
 import com.carenest.backend.security.CustomUserDetailsService;
 import com.carenest.backend.security.GoogleLoginFlow;
 import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -21,7 +19,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -35,26 +32,17 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final ObjectProvider<JwtAuthenticationFilter> jwtAuthenticationFilter;
     private final boolean production;
-    private final boolean testBearer;
 
-    @Value("${carenest.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
+    @Value("${carenest.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}")
     private String allowedOrigins;
 
-    public SecurityConfig(ObjectProvider<JwtAuthenticationFilter> jwtAuthenticationFilter, Environment environment) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    public SecurityConfig(Environment environment) {
         this.production = environment.matchesProfiles("production");
-        this.testBearer = environment.matchesProfiles("test") && !environment.matchesProfiles("production")
-                && environment.getProperty("carenest.auth.test-bearer", Boolean.class, true);
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CustomUserDetailsService users, GoogleLoginFlow google) throws Exception {
-        if (testBearer) {
-            http.csrf(AbstractHttpConfigurer::disable)
-                    .addFilterBefore(jwtAuthenticationFilter.getObject(), UsernamePasswordAuthenticationFilter.class);
-        }
         http
                 .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
                 .cors(Customizer.withDefaults())
@@ -96,14 +84,25 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(production ? 12 : 10) {
+        BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder(production ? 12 : 10);
+        return new PasswordEncoder() {
             @Override
             public String encode(CharSequence password) {
                 if (production && (password.length() < 12
                         || password.toString().getBytes(StandardCharsets.UTF_8).length > 72)) {
                     throw new BadRequestException("Use a password of at least 12 characters and at most 72 UTF-8 bytes");
                 }
-                return super.encode(password);
+                return bcrypt.encode(password);
+            }
+
+            @Override
+            public boolean matches(CharSequence password, String encodedPassword) {
+                return bcrypt.matches(password, encodedPassword);
+            }
+
+            @Override
+            public boolean upgradeEncoding(String encodedPassword) {
+                return bcrypt.upgradeEncoding(encodedPassword);
             }
         };
     }
@@ -118,7 +117,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-CSRF-TOKEN"));
+        config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN"));
         config.setExposedHeaders(List.of("Content-Disposition"));
         config.setAllowCredentials(true);
 

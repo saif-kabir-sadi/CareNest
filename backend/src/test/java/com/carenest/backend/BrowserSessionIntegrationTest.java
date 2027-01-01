@@ -1,18 +1,22 @@
 package com.carenest.backend;
 
 import com.carenest.backend.repository.UserRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
+import com.carenest.backend.security.BrowserSessionAuthentication;
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +31,6 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
-        "carenest.auth.test-bearer=false",
         "RECOVERY_FROM_EMAIL=noreply@carenest.test",
         "RECOVERY_PUBLIC_ORIGIN=https://carenest.test",
         "spring.security.oauth2.client.registration.google.client-id=local-test-client",
@@ -45,7 +48,7 @@ class BrowserSessionIntegrationTest {
     @MockitoBean JavaMailSender mail;
 
     @Test
-    void browserSessionsRequireCsrfRotateAtLoginAndRevokeOnLogoutOrDeactivation() throws Exception {
+    void browserSessionsRequireCsrfRotateAtLoginAndStayRevokedAfterReactivation() throws Exception {
         String account = """
                 {"fullName":"Session Test","email":"browser-session@carenest.test","password":"test-password"}
                 """;
@@ -76,6 +79,8 @@ class BrowserSessionIntegrationTest {
         MockHttpSession active = (MockHttpSession) login.getRequest().getSession(false);
         var user = users.findByEmailIgnoreCase("browser-session@carenest.test").orElseThrow();
         user.setActive(false);
+        users.save(user);
+        user.setActive(true);
         users.save(user);
         mvc.perform(get("/api/v1/auth/me").session(active)).andExpect(status().isUnauthorized());
         assertThat(active.isInvalid()).isTrue();
@@ -130,6 +135,28 @@ class BrowserSessionIntegrationTest {
                                 {"email":"recovery@carenest.test","password":"new-patient-password"}
                                 """))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.credentialStamp").doesNotExist());
+    }
+
+    @Test
+    void notificationPollingDoesNotExtendIdleSessionLifetime() throws Exception {
+        MockHttpSession anonymous = new MockHttpSession();
+        var registration = mvc.perform(post("/api/v1/auth/register").session(anonymous)
+                        .header("X-CSRF-TOKEN", csrf(anonymous)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Idle Test","email":"idle-poll@carenest.test","password":"test-password"}
+                                """))
+                .andExpect(status().isCreated()).andReturn();
+        var session = (MockHttpSession) registration.getRequest().getSession(false);
+        Object identity = session.getAttribute(BrowserSessionAuthentication.class.getName());
+        var idleDeadline = (AtomicLong) ReflectionTestUtils.getField(identity, "idleUntil");
+        long originalDeadline = idleDeadline.get();
+
+        mvc.perform(get("/api/v1/notifications/unread-count").session(session))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", containsString("no-store")));
+        assertThat(idleDeadline.get()).isEqualTo(originalDeadline);
+        idleDeadline.set(Instant.now().minusSeconds(1).toEpochMilli());
+        mvc.perform(get("/api/v1/notifications/unread-count").session(session)).andExpect(status().isUnauthorized());
+        assertThat(session.isInvalid()).isTrue();
     }
 
     private String csrf(MockHttpSession session) throws Exception {

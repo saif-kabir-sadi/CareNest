@@ -116,8 +116,7 @@ public class LabReportServiceImplement implements LabReportService {
             }
         }
 
-        String originalName = StringUtils.cleanPath(
-                file.getOriginalFilename() != null ? file.getOriginalFilename() : "report.pdf");
+        String originalName = safeFilename(file.getOriginalFilename());
         String storedFileName = UUID.randomUUID().toString();
         Path hospitalDir = uploadRoot.resolve("hospital_" + hospitalId);
 
@@ -239,6 +238,18 @@ public class LabReportServiceImplement implements LabReportService {
         } catch (IOException ex) {
             throw new ResourceNotFoundException("Lab report file not found on storage");
         }
+    }
+
+    private String safeFilename(String supplied) {
+        if (supplied == null) {
+            return "report";
+        }
+        String filename = StringUtils.getFilename(StringUtils.cleanPath(supplied));
+        if (filename == null || filename.isBlank()) {
+            return "report";
+        }
+        String safe = filename.replaceAll("[\\p{Cntrl}]", "_").strip();
+        return safe.substring(0, Math.min(safe.length(), 255));
     }
 
     private void removeFile(Path file) {

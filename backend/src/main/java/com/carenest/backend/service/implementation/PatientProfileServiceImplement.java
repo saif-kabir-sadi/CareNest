@@ -38,7 +38,7 @@ public class PatientProfileServiceImplement implements PatientProfileService {
     @Override
     @Transactional
     public PatientProfileDto updateMyProfile(Long userId, PatientProfileDto request) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findLockedById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
 
         if (request.getFullName() != null && !request.getFullName().isBlank()) {

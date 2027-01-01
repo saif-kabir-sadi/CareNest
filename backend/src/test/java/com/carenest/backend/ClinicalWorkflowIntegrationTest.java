@@ -3,14 +3,15 @@ package com.carenest.backend;
 import com.carenest.backend.model.Role;
 import com.carenest.backend.model.User;
 import com.carenest.backend.repository.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -23,6 +24,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Map;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -66,11 +68,11 @@ class ClinicalWorkflowIntegrationTest {
 
     @Test
     void endToEndBookingPrescriptionPdfAndLabReportWorkflow() throws Exception {
-        String adminToken = login("clinicaladmin@carenest.test", "admin123");
+        MockHttpSession adminSession = login("clinicaladmin@carenest.test", "admin123");
 
         // Create Hospital
         MvcResult hospRes = mockMvc.perform(post("/api/v1/admin/hospitals")
-                        .header("Authorization", "Bearer " + adminToken)
+                        .session(adminSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -87,7 +89,7 @@ class ClinicalWorkflowIntegrationTest {
 
         // Provision Committee, Doctor, Lab Assistant
         mockMvc.perform(post("/api/v1/admin/hospitals/" + hospitalId + "/committee")
-                        .header("Authorization", "Bearer " + adminToken)
+                        .session(adminSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -97,10 +99,10 @@ class ClinicalWorkflowIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isCreated());
-        String committeeToken = login("comm.metro@carenest.test", "password123");
+        MockHttpSession committeeSession = login("comm.metro@carenest.test", "password123");
 
         MvcResult docRes = mockMvc.perform(post("/api/v1/committee/doctors")
-                        .header("Authorization", "Bearer " + committeeToken)
+                        .session(committeeSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -117,10 +119,10 @@ class ClinicalWorkflowIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         long doctorId = objectMapper.readTree(docRes.getResponse().getContentAsString()).get("id").asLong();
-        String doctorToken = login("nabil.metro@carenest.test", "password123");
+        MockHttpSession doctorSession = login("nabil.metro@carenest.test", "password123");
 
         mockMvc.perform(post("/api/v1/committee/lab-assistants")
-                        .header("Authorization", "Bearer " + committeeToken)
+                        .session(committeeSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -130,11 +132,11 @@ class ClinicalWorkflowIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isCreated());
-        String labToken = login("sara.lab@carenest.test", "password123");
+        MockHttpSession labSession = login("sara.lab@carenest.test", "password123");
 
         // Doctor adds Tuesday schedule (capacity = 1)
         mockMvc.perform(post("/api/v1/doctor/schedules")
-                        .header("Authorization", "Bearer " + doctorToken)
+                        .session(doctorSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -148,7 +150,7 @@ class ClinicalWorkflowIntegrationTest {
                 .andExpect(status().isCreated());
 
         // Register Patient 1 & Patient 2
-        MvcResult p1Res = mockMvc.perform(post("/api/v1/auth/register")
+        MvcResult p1Res = mockMvc.perform(post("/api/v1/auth/register").with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -161,10 +163,10 @@ class ClinicalWorkflowIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode p1Node = objectMapper.readTree(p1Res.getResponse().getContentAsString());
-        String patient1Token = p1Node.get("token").asText();
+        MockHttpSession patient1Session = (MockHttpSession) p1Res.getRequest().getSession(false);
         long patient1Id = p1Node.get("user").get("id").asLong();
 
-        MvcResult p2Res = mockMvc.perform(post("/api/v1/auth/register")
+        MvcResult p2Res = mockMvc.perform(post("/api/v1/auth/register").with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -176,12 +178,12 @@ class ClinicalWorkflowIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode p2Node = objectMapper.readTree(p2Res.getResponse().getContentAsString());
-        String patient2Token = p2Node.get("token").asText();
+        MockHttpSession patient2Session = (MockHttpSession) p2Res.getRequest().getSession(false);
         long patient2Id = p2Node.get("user").get("id").asLong();
 
         // Patient 1 updates medical profile
         mockMvc.perform(put("/api/v1/patient/profile")
-                        .header("Authorization", "Bearer " + patient1Token)
+                        .session(patient1Session).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -202,7 +204,7 @@ class ClinicalWorkflowIntegrationTest {
                 "symptoms", "Persistent headache and high BP"
         ));
         MvcResult apptRes = mockMvc.perform(post("/api/v1/patient/appointments")
-                        .header("Authorization", "Bearer " + patient1Token)
+                        .session(patient1Session).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bookPayload))
                 .andExpect(status().isCreated())
@@ -213,14 +215,14 @@ class ClinicalWorkflowIntegrationTest {
 
         // Patient 2 trying to book the full 10:00 slot must fail (anti-double-booking)
         mockMvc.perform(post("/api/v1/patient/appointments")
-                        .header("Authorization", "Bearer " + patient2Token)
+                        .session(patient2Session).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bookPayload))
                 .andExpect(status().isBadRequest());
 
         // Committee confirms appointment
         mockMvc.perform(patch("/api/v1/committee/appointments/" + appointmentId + "/status")
-                        .header("Authorization", "Bearer " + committeeToken)
+                        .session(committeeSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status": "CONFIRMED", "committeeNotes": "Verified insurance"}
@@ -229,13 +231,13 @@ class ClinicalWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
         mockMvc.perform(get("/api/v1/lab/patients")
-                        .header("Authorization", "Bearer " + labToken))
+                        .session(labSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(patient1Id));
         mockMvc.perform(get("/api/v1/committee/patients")
                         .param("search", "nadia")
-                        .header("Authorization", "Bearer " + committeeToken))
+                        .session(committeeSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
 
@@ -256,25 +258,25 @@ class ClinicalWorkflowIntegrationTest {
                         .file(reportFile)
                         .param("patientId", String.valueOf(patient2Id))
                         .param("testName", "Out-of-scope report")
-                        .header("Authorization", "Bearer " + labToken))
+                        .session(labSession).with(csrf().asHeader()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/v1/patient/lab-access/" + hospitalId)
-                        .header("Authorization", "Bearer " + patient2Token))
+                        .session(patient2Session).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.expiresAt").exists());
         mockMvc.perform(get("/api/v1/lab/patients").param("search", "nadia")
-                        .header("Authorization", "Bearer " + labToken))
+                        .session(labSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(patient2Id));
         mockMvc.perform(get("/api/v1/committee/patients").param("search", "nadia")
-                        .header("Authorization", "Bearer " + committeeToken))
+                        .session(committeeSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
         mockMvc.perform(delete("/api/v1/patient/lab-access/" + hospitalId)
-                        .header("Authorization", "Bearer " + patient2Token))
+                        .session(patient2Session).with(csrf().asHeader()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/lab/patients").param("search", "nadia")
-                        .header("Authorization", "Bearer " + labToken))
+                        .session(labSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
 
@@ -284,7 +286,7 @@ class ClinicalWorkflowIntegrationTest {
                         .file(invalidPdf)
                         .param("patientId", String.valueOf(patient1Id))
                         .param("testName", "Invalid upload")
-                        .header("Authorization", "Bearer " + labToken))
+                        .session(labSession).with(csrf().asHeader()))
                 .andExpect(status().isBadRequest());
         MvcResult labRes = mockMvc.perform(multipart("/api/v1/lab/reports")
                         .file(reportFile)
@@ -295,7 +297,7 @@ class ClinicalWorkflowIntegrationTest {
                         .param("resultSummary", "LDL slightly elevated (145 mg/dL)")
                         .param("referenceRange", "LDL < 100 mg/dL")
                         .param("statusFlag", "ABNORMAL")
-                        .header("Authorization", "Bearer " + labToken))
+                        .session(labSession).with(csrf().asHeader()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.testName").value("Complete Blood Count & Lipid Panel"))
                 .andReturn();
@@ -303,7 +305,7 @@ class ClinicalWorkflowIntegrationTest {
 
         // Doctor opens appointment clinical summary (sees blood group, allergies, and uploaded lab report)
         mockMvc.perform(get("/api/v1/doctor/appointments/" + appointmentId + "/patient-summary")
-                        .header("Authorization", "Bearer " + doctorToken))
+                        .session(doctorSession).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.patientProfile.bloodGroup").value("A+"))
                 .andExpect(jsonPath("$.patientProfile.allergies").value("Sulfa drugs"))
@@ -339,7 +341,7 @@ class ClinicalWorkflowIntegrationTest {
                 """.formatted(LocalDate.now().plusDays(14));
 
         MvcResult rxRes = mockMvc.perform(post("/api/v1/doctor/appointments/" + appointmentId + "/prescription")
-                        .header("Authorization", "Bearer " + doctorToken)
+                        .session(doctorSession).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(rxPayload))
                 .andExpect(status().isCreated())
@@ -350,7 +352,7 @@ class ClinicalWorkflowIntegrationTest {
 
         // Patient 1 downloads Prescription PDF
         MvcResult pdfRes = mockMvc.perform(get("/api/v1/patient/prescriptions/" + prescriptionId + "/pdf")
-                        .header("Authorization", "Bearer " + patient1Token))
+                        .session(patient1Session).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andReturn();
@@ -359,28 +361,28 @@ class ClinicalWorkflowIntegrationTest {
 
         // Patient 1 downloads Lab Report; Patient 2 is forbidden
         mockMvc.perform(get("/api/v1/patient/lab-reports/" + reportId + "/download")
-                        .header("Authorization", "Bearer " + patient1Token))
+                        .session(patient1Session).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF));
 
         mockMvc.perform(get("/api/v1/patient/lab-reports/" + reportId + "/download")
-                        .header("Authorization", "Bearer " + patient2Token))
+                        .session(patient2Session).with(csrf().asHeader()))
                 .andExpect(status().isForbidden());
 
         // Patient 1 has unread notifications from Appointment Confirmed + Lab Report + Prescription
         mockMvc.perform(get("/api/v1/notifications/unread-count")
-                        .header("Authorization", "Bearer " + patient1Token))
+                        .session(patient1Session).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unreadCount").value(3));
     }
 
-    private String login(String email, String password) throws Exception {
+    private MockHttpSession login(String email, String password) throws Exception {
         String body = objectMapper.writeValueAsString(Map.of("email", email, "password", password));
-        MvcResult res = mockMvc.perform(post("/api/v1/auth/login")
+        MvcResult res = mockMvc.perform(post("/api/v1/auth/login").with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
                 .andReturn();
-        return objectMapper.readTree(res.getResponse().getContentAsString()).get("token").asText();
+        return (MockHttpSession) res.getRequest().getSession(false);
     }
 }

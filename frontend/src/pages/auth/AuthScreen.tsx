@@ -22,6 +22,7 @@ const demoAccounts = [
 export default function AuthScreen() {
   const { login, registerPatient, user, loading } = useAuth()
   const options = useAuthOptions()
+  const minimum = options.data?.minimumPasswordLength ?? 6
   const google = new URLSearchParams(useLocation().search).get("google")
   const [showPassword, setShowPassword] = useState(false)
   const [selectedDemo, setSelectedDemo] = useState<string>()
@@ -35,7 +36,9 @@ export default function AuthScreen() {
   const [formHeight, setFormHeight] = useState<number>()
   const returnTo = location.state?.returnTo
   const form = useForm({
-    resolver: zodResolver(signup ? registerSchema : loginSchema.extend({
+    resolver: zodResolver(signup ? registerSchema.extend({
+      password: registerSchema.shape.password.min(minimum, "Use at least " + minimum + " characters."),
+    }) : loginSchema.extend({
       fullName: registerSchema.shape.fullName.optional(), phone: registerSchema.shape.phone.optional(),
     })),
     defaultValues: { email: "", password: "", fullName: "", phone: "" },
@@ -147,7 +150,7 @@ export default function AuthScreen() {
                           </Button>}
                         </div>
                         {errors[field.name] ? <small role="alert" id={errorId} className="text-destructive">{errors[field.name]?.message}</small> :
-                          signup && password && <small id={helpId} className="text-muted-foreground">Use at least 6 characters.</small>}
+                          signup && password && <small id={helpId} className="text-muted-foreground">Use at least {minimum} characters.</small>}
                       </div>
                     )
                   })}

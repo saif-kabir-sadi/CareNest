@@ -1,19 +1,15 @@
 package com.carenest.backend.dto;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 public class AuthResponseDto {
-    private String token;
     private UserSummaryDto user;
     private String credentialStamp;
 
     public AuthResponseDto() {
     }
 
-    public AuthResponseDto(String token, UserSummaryDto user, String credentialStamp) {
-        this.token = token;
+    public AuthResponseDto(UserSummaryDto user, String credentialStamp) {
         this.user = user;
         this.credentialStamp = credentialStamp;
     }
@@ -21,14 +17,6 @@ public class AuthResponseDto {
     @JsonIgnore
     public String credentialStamp() {
         return credentialStamp;
-    }
-
-    public String getToken() {
-        return token;
-    }
-
-    public void setToken(String token) {
-        this.token = token;
     }
 
     public UserSummaryDto getUser() {

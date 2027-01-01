@@ -80,7 +80,7 @@ public class GoogleLoginFlow {
             }
             var user = accounts.complete(oidc, linkUserId);
             BrowserSessionAuthentication.start(request, user.getId(), user.getEmail(), user.getRole(),
-                    user.getHospital() == null ? null : user.getHospital().getId(), CredentialStamp.sha256(user.getPasswordHash()));
+                    user.getHospital() == null ? null : user.getHospital().getId(), new UserPrincipal(user).credentialStamp());
             LOGGER.info("security_event=google_login actorId={}", user.getId());
             response.sendRedirect(linkUserId == null ? "/login?google=complete" : "/patient/profile?google=linked");
         } catch (ForbiddenOperationException | DataAccessException ex) {

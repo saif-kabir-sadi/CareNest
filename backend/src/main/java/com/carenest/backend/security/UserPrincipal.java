@@ -18,6 +18,7 @@ public class UserPrincipal implements UserDetails {
     private final Role role;
     private final Long hospitalId;
     private final boolean active;
+    private final long sessionVersion;
 
     public UserPrincipal(User user) {
         this.id = user.getId();
@@ -27,6 +28,11 @@ public class UserPrincipal implements UserDetails {
         this.role = user.getRole();
         this.hospitalId = user.getHospital() != null ? user.getHospital().getId() : null;
         this.active = user.isActive();
+        this.sessionVersion = user.getSessionVersion();
+    }
+
+    public String credentialStamp() {
+        return CredentialStamp.sha256(password + ":" + sessionVersion);
     }
 
     public Long getId() {

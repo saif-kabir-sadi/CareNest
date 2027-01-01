@@ -15,6 +15,7 @@ import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class BrowserSessionAuthentication extends OncePerRequestFilter {
 
@@ -31,7 +32,9 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         end(request);
         var session = request.getSession(true);
         session.setMaxInactiveInterval(Math.toIntExact(IDLE_LIMIT.toSeconds()));
-        session.setAttribute(SESSION_IDENTITY, new Identity(userId, email, role, hospitalId, credentialStamp, Instant.now().plus(ABSOLUTE_LIMIT)));
+        Instant now = Instant.now();
+        session.setAttribute(SESSION_IDENTITY, new Identity(userId, email, role, hospitalId, credentialStamp,
+                now.plus(ABSOLUTE_LIMIT), new AtomicLong(now.plus(IDLE_LIMIT).toEpochMilli())));
     }
 
     public static void end(HttpServletRequest request) {
@@ -53,7 +56,8 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
     }
 
     private void restore(HttpServletRequest request, Identity identity) {
-        if (!Instant.now().isBefore(identity.expiresAt())) {
+        Instant now = Instant.now();
+        if (!now.isBefore(identity.expiresAt()) || now.toEpochMilli() >= identity.idleUntil().get()) {
             end(request);
             return;
         }
@@ -61,9 +65,14 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
             UserPrincipal user = (UserPrincipal) users.loadUserByUsername(identity.email());
             if (!user.isEnabled() || user.getId() != identity.userId() || user.getRole() != identity.role()
                     || !Objects.equals(user.getHospitalId(), identity.hospitalId())
-                    || !identity.credentialStamp().equals(CredentialStamp.sha256(user.getPassword()))) {
+                    || !identity.credentialStamp().equals(user.credentialStamp())) {
                 end(request);
                 return;
+            }
+            String path = request.getRequestURI().substring(request.getContextPath().length());
+            if (!"GET".equals(request.getMethod()) || (!"/api/v1/notifications".equals(path)
+                    && !"/api/v1/notifications/unread-count".equals(path))) {
+                identity.idleUntil().accumulateAndGet(now.plus(IDLE_LIMIT).toEpochMilli(), Math::max);
             }
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
@@ -73,5 +82,6 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         }
     }
 
-    private record Identity(long userId, String email, Role role, Long hospitalId, String credentialStamp, Instant expiresAt) implements Serializable {}
+    private record Identity(long userId, String email, Role role, Long hospitalId, String credentialStamp,
+                            Instant expiresAt, AtomicLong idleUntil) implements Serializable {}
 }

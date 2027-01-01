@@ -2,6 +2,7 @@ package com.carenest.backend.model;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "users", indexes = {
@@ -38,6 +39,9 @@ public class User {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Column(name = "session_version", nullable = false)
+    private long sessionVersion;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
@@ -98,6 +102,9 @@ public class User {
     }
 
     public void setRole(Role role) {
+        if (this.role != role) {
+            sessionVersion++;
+        }
         this.role = role;
     }
 
@@ -106,6 +113,11 @@ public class User {
     }
 
     public void setHospital(Hospital hospital) {
+        Long previousId = this.hospital == null ? null : this.hospital.getId();
+        Long nextId = hospital == null ? null : hospital.getId();
+        if (!Objects.equals(previousId, nextId)) {
+            sessionVersion++;
+        }
         this.hospital = hospital;
     }
 
@@ -114,7 +126,14 @@ public class User {
     }
 
     public void setActive(boolean active) {
+        if (this.active != active) {
+            sessionVersion++;
+        }
         this.active = active;
+    }
+
+    public long getSessionVersion() {
+        return sessionVersion;
     }
 
     public Instant getCreatedAt() {
