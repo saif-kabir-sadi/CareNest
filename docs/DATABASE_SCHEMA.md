@@ -45,10 +45,12 @@ erDiagram
 - `full_name` (VARCHAR, NOT NULL)
 - `email` (VARCHAR, UNIQUE, NOT NULL)
 - `password_hash` (VARCHAR, NOT NULL)
+- `google_subject` (VARCHAR(255), nullable and unique for linked accounts)
 - `phone` (VARCHAR)
 - `role` (VARCHAR: `PLATFORM_ADMIN`, `HOSPITAL_COMMITTEE`, `DOCTOR`, `LAB_ASSISTANT`, `PATIENT`)
 - `hospital_id` (BIGINT FK references `hospitals.id`, nullable for `PATIENT`/`PLATFORM_ADMIN`)
 - `active` (BOOLEAN, initialized to true in the entity)
+- `session_version` (BIGINT, increments when account access or scope changes)
 - `created_at` (TIMESTAMP)
 - **Indexes**: `idx_users_role_hospital (role, hospital_id)`
 
@@ -151,6 +153,11 @@ erDiagram
 - `is_read` (BOOLEAN, NOT NULL, initialized to false)
 - `created_at` (TIMESTAMP)
 - **Indexes**: `idx_notif_user_read (user_id, is_read, created_at)`
+
+## Additional security tables
+
+- `patient_lab_access` stores `patient_id`, `hospital_id`, and `expires_at` with one grant per pair. The grant applies to lab lookup and uploads for walk-ins.
+- `password_recovery_tickets` stores a token digest, the patient reference, and expiry. A patient has at most one current ticket. Successful reset consumes it inside the password update transaction.
 
 ## Storage and state
 

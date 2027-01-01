@@ -1,6 +1,6 @@
 # CareNest REST API reference
 
-Use the [local API base](http://localhost:8080/api/v1) and [Swagger UI](http://localhost:8080/swagger-ui.html). Protected routes require `Authorization: Bearer <token>`. Requests with JSON bodies use `Content-Type: application/json`.
+Use the [local API base](http://localhost:8080/api/v1) and [Swagger UI](http://localhost:8080/swagger-ui.html). Protected routes require the CareNest session cookie. Call `GET /auth/csrf` and send the returned token in `X-CSRF-TOKEN` for requests that change data, including login and registration. Keep the session cookie between requests. Requests with JSON bodies use `Content-Type: application/json`.
 
 Paginated endpoints accept zero-based `page` and `size` and return `content`, `page`, `size`, `totalElements`, `totalPages`, and `last`. Example dates use `YYYY-MM-DD`. Appointment statuses are `PENDING`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, and `CANCELLED`.
 
@@ -9,9 +9,17 @@ Paginated endpoints accept zero-based `page` and `size` and return `content`, `p
 | Method and path | Behavior |
 | --- | --- |
 | `GET /health` | Public backend health check |
-| `POST /auth/register` | Create a Patient account and return `token` and `user` |
-| `POST /auth/login` | Sign in using `email` and `password` and return `token` and `user` |
+| `GET /auth/options` | Show whether Google Sign-In and demo accounts are enabled |
+| `GET /auth/csrf` | Return the session's CSRF token |
+| `POST /auth/register` | Create a Patient account, start a session, and return `user` |
+| `POST /auth/login` | Sign in using `email` and `password` start a session, and return `user` |
 | `GET /auth/me` | Return the current authenticated user |
+| `POST /auth/logout` | Invalidate the current session |
+| `POST /auth/google/link` | Confirm the password before linking a Patient account to Google |
+| `POST /auth/recovery` | Accept a Patient recovery request with `email` and return 202 |
+| `POST /auth/recovery/reset` | Set a new password with a valid one-time `token` and `password`, then return 204 |
+
+When configured, the browser starts Google Sign-In at `/api/oauth2/authorization/google`. Google redirects to `/api/login/oauth2/code/google`.
 
 ## Public catalog
 
@@ -50,7 +58,7 @@ Paginated endpoints accept zero-based `page` and `size` and return `content`, `p
 | `GET /committee/appointments` | Paginate hospital appointments with optional `date` and `status` filters |
 | `PATCH /committee/appointments/{appointmentId}/status` | Update `status` and optional `committeeNotes` |
 | `GET /committee/lab-reports` | Paginate the hospital's report audit |
-| `GET /committee/patients` | Paginate basic active-patient results with optional `search`. The broadcast patient audience has separate hospital eligibility rules. |
+| `GET /committee/patients` | Paginate active patients with a non-cancelled appointment at the assigned hospital. Accepts `search`. |
 
 ## Doctor
 
@@ -71,12 +79,12 @@ Paginated endpoints accept zero-based `page` and `size` and return `content`, `p
 
 | Method and path | Behavior |
 | --- | --- |
-| `GET /lab/patients` | Paginate active-patient results with optional `search` |
+| `GET /lab/patients` | Paginate active patients with a non-cancelled appointment or an active walk-in lab grant at the assigned hospital. Accepts `search`. |
 | `GET /lab/reports` | Paginate reports in the assigned hospital |
 | `POST /lab/reports` | Upload a report to the assigned hospital |
 | `GET /lab/reports/{reportId}/download` | Download an authorized hospital report |
 
-Upload with `multipart/form-data`. Required fields are `patientId`, `testName`, and `file`. Optional fields are `appointmentId`, `testCategory`, `resultSummary`, `referenceRange`, `statusFlag`, and `remarks`. An appointment, if supplied, must match the patient and hospital. The file must be PDF, PNG, or JPEG. The server allows files up to 10 MB and multipart requests up to 12 MB.
+Upload with `multipart/form-data`. Required fields are `patientId`, `testName`, and `file`. Optional fields are `appointmentId`, `testCategory`, `resultSummary`, `referenceRange`, `statusFlag`, and `remarks`. Uploads require a non-cancelled visit or a valid walk-in lab grant at the lab's hospital. An explicitly supplied appointment must match the patient and hospital. The file must be PDF, PNG, or JPEG. The server allows files up to 10 MB and multipart requests up to 12 MB.
 
 ## Patient
 
@@ -88,6 +96,9 @@ Upload with `multipart/form-data`. Required fields are `patientId`, `testName`, 
 | `GET /patient/prescriptions` | Paginate personal prescriptions |
 | `GET /patient/prescriptions/{prescriptionId}` | Get a prescription and its care instructions |
 | `GET /patient/prescriptions/{prescriptionId}/pdf` | Download a generated prescription PDF |
+| `GET /patient/lab-access/{hospitalId}` | Check the signed-in patient's temporary walk-in lab grant |
+| `PUT /patient/lab-access/{hospitalId}` | Allow the selected hospital lab to upload reports for 24 hours |
+| `DELETE /patient/lab-access/{hospitalId}` | Revoke the temporary grant |
 | `GET /patient/lab-reports` | Paginate personal lab reports |
 | `GET /patient/lab-reports/{reportId}/download` | Download a lab report file |
 

@@ -1,0 +1,120 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Backend tests
+        working-directory: backend
+        run: bash ./mvnw -B test
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend build and audit
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm audit --audit-level=high
+
+  postgresql-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: carenest_ci
+          POSTGRES_USER: carenest_ci
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U carenest_ci -d carenest_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Apply migrations to a disposable PostgreSQL database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for migration in backend/db/migrations/*.sql; do
+            docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U carenest_ci -d carenest_ci < "$migration" || exit 1
+          done
+      - name: Validate the schema with the backend
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/carenest_ci
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+          SPRING_DATASOURCE_USERNAME: carenest_ci
+          SPRING_DATASOURCE_PASSWORD: local-ci-only
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+        run: bash ./mvnw -B -Dtest=CareNestBackendApplicationTests test
+
+  dependencies:
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.1
+    with:
+      fail-on-vuln: true
+      upload-sarif: false
+      scan-args: |-
+        --lockfile=backend/pom.xml
+        --lockfile=frontend/package-lock.json
+
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin,javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'

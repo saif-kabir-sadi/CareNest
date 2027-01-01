@@ -33,11 +33,12 @@ Open [CareNest](http://localhost:5173). The API listens on port 8080. See the se
 
 ## Stack
 
-React 19, TypeScript, Vite 7, Tailwind CSS 4, Radix UI, TanStack Query, and Axios on the frontend. Spring Boot 3.4.5, Java 21, Spring Security with JWT, Spring Data JPA, Caffeine, and OpenPDF on the backend. PostgreSQL 17 is the standard database. H2 is available for the local demo and integration tests.
+React 19, TypeScript, Vite 7, Tailwind CSS 4, Radix UI, TanStack Query, and Axios on the frontend. Spring Boot 4.2.0, Java 21, Spring Security with browser sessions and optional Google Sign-In, Spring Data JPA, Caffeine, and OpenPDF on the backend. PostgreSQL 17 is the standard database. H2 is available for the local demo and integration tests.
 
 ## Documentation
 
 - [Setup and run guide](docs/SETUP_GUIDE.md)
+- [Production security and launch checklist](docs/SECURITY_LAUNCH.md)
 - [Feature specification (PDF)](docs/CareNest_Feature_Specification.pdf)
 - [System architecture](docs/ARCHITECTURE.md)
 - [Database schema](docs/DATABASE_SCHEMA.md)

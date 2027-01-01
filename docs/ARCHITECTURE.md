@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
     Browser["React SPA: public pages and five role portals"]
-    API["Spring Boot REST API: JWT filter, controllers and services"]
+    API["Spring Boot REST API: sessions, controllers and services"]
     DB[("PostgreSQL 17 or local H2")]
     Files["Local lab report storage"]
     Browser -->|"JSON, multipart uploads and authenticated downloads"| API
@@ -17,16 +17,16 @@ React 19 and TypeScript run on Vite 7. Tailwind CSS 4 and Radix UI provide styli
 
 ## Backend
 
-Spring Boot 3.4.5 runs on Java 21. Controllers in `controller/` map versioned endpoints to application services. The `service/` and `service/implementation/` packages contain booking, clinical, storage, and notification logic. JPA entities live in `model/`, query definitions in `repository/`, and API contracts in `dto/`. The `security/` package handles stateless Bearer JWT authentication and the authenticated principal. SpringDoc exposes OpenAPI and Swagger UI.
+Spring Boot 4.2.0 runs on Java 21. Controllers in `controller/` map versioned endpoints to application services. The `service/` and `service/implementation/` packages contain booking, clinical, storage, and notification logic. JPA entities live in `model/`, query definitions in `repository/`, and API contracts in `dto/`. The `security/` package restores the authenticated principal from an expiring server session, checks the current account, and handles optional Google OpenID Connect. The browser uses an HttpOnly cookie and sends a CSRF token on write requests. Patient password recovery uses an expiring, single-use email link and invalidates older sessions. SpringDoc exposes OpenAPI and Swagger UI in development.
 
 ## Role and record scope
 
 | Role | Scope |
 | --- | --- |
 | Platform Admin | Network hospital administration, activity, committee account provisioning, and broadcasts to active Patient or Committee accounts |
-| Hospital Committee | Assigned hospital for operational records, staffing, schedules, and announcements. The role also has a basic active-patient lookup endpoint. |
+| Hospital Committee | Assigned hospital for operational records, staffing, schedules, and announcements. Patient lookup requires a non-cancelled visit at that hospital. |
 | Doctor | Own schedules and appointment queue, clinical summaries of those appointments, and authorized clinical downloads |
-| Lab Assistant | Reports in the assigned hospital, with active-patient lookup for uploads |
+| Lab Assistant | Reports in the assigned hospital, with lookup for non-cancelled visits or patient-granted walk-in access at that hospital |
 | Patient | Own appointments, health profile, prescriptions, and lab reports |
 | All signed-in roles | Own notification inbox and read state |
 
