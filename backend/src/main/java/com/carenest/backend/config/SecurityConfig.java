@@ -4,6 +4,7 @@ import com.carenest.backend.exception.BadRequestException;
 import com.carenest.backend.security.BrowserSessionAuthentication;
 import com.carenest.backend.security.CustomUserDetailsService;
 import com.carenest.backend.security.GoogleLoginFlow;
+import jakarta.servlet.DispatcherType;
 import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -48,11 +49,13 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(
-                        (request, response, error) -> response.setStatus(401)))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, error) -> response.setStatus(401))
+                        .accessDeniedHandler((request, response, error) -> response.setStatus(403)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.NEVER))
                 .addFilterAfter(new BrowserSessionAuthentication(users), CsrfFilter.class)
                 .authorizeHttpRequests(auth -> {
+                    auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                     auth.requestMatchers(
                             "/api/v1/health",
                             "/api/v1/auth/register",
