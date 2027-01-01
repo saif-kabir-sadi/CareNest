@@ -1,5 +1,9 @@
 import { useState } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
+import { toast } from "sonner"
+import { useAuth } from "@/context/AuthContext"
+import { useRecord } from "@/lib/clinical"
+import api, { extractErrorMessage } from "@/api/client"
 import { ArrowLeft, CalendarDays, MapPin, Phone } from "lucide-react"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useCatalog, type Doctor, type Hospital, type Page, type Schedule } from "@/lib/catalog"
@@ -35,8 +39,42 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
   </SpotlightCard>
 }
 
+function WalkInLabAccess({ hospitalId }: { hospitalId: string }) {
+  const path = "/patient/lab-access/" + hospitalId
+  const grant = useRecord<{ expiresAt?: string | null }>(path)
+  const [pending, setPending] = useState(false)
+  const expiresAt = grant.data?.expiresAt
+  const active = typeof expiresAt === "string" && Date.parse(expiresAt) > Date.now()
+
+  async function update() {
+    setPending(true)
+    try {
+      if (active) await api.delete(path)
+      else await api.put(path)
+      await grant.refetch()
+    } catch (error) {
+      toast.error(extractErrorMessage(error, "Could not update lab access."))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <section className="space-y-3 rounded-md border bg-card p-4" aria-labelledby="walk-in-lab-access">
+    <h2 id="walk-in-lab-access" className="text-lg font-bold">Walk-in lab reports</h2>
+    <p className="text-sm text-muted-foreground">
+      Allow this hospital's lab staff to find your patient account and upload a report for the next 24 hours.
+    </p>
+    {active && <p role="status" className="text-sm">Access ends {new Date(expiresAt).toLocaleString()}.</p>}
+    {grant.isError ? <Button variant="outline" onClick={() => grant.refetch()}>Retry lab access</Button> :
+      <Button variant="outline" disabled={pending || grant.isPending} onClick={() => void update()}>
+        {active ? "Revoke lab access" : "Allow lab access for 24 hours"}
+      </Button>}
+  </section>
+}
+
 export default function HospitalDetailPage() {
   const { hospitalId } = useParams()
+  const { user } = useAuth()
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useSearchParams()
   const specialization = filters.get("specialty") ?? ""
@@ -62,6 +100,7 @@ export default function HospitalDetailPage() {
       <div className="flex flex-wrap gap-4 text-sm"><span className="inline-flex gap-1"><MapPin size={16}/>{hospital.data.address}</span>
         <a href={"tel:" + hospital.data.phone} className="inline-flex gap-1"><Phone size={16}/>{hospital.data.phone}</a></div>
     </section>}
+    {user?.role === "PATIENT" && hospital.data && hospitalId && <WalkInLabAccess key={hospitalId} hospitalId={hospitalId}/>}
     <section className="grid min-w-0 gap-3 rounded-md border bg-card p-4">
       <h2 className="flex items-center gap-2 text-xl font-bold">Find a doctor {doctors.data && <Badge variant="secondary">{doctors.data.totalElements}</Badge>}</h2>
       <Input aria-label="Search doctors" type="search" placeholder="Search doctors by name" value={search}

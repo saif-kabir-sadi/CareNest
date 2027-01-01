@@ -28,6 +28,8 @@ import com.carenest.backend.service.PrescriptionService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +41,8 @@ import java.util.List;
 
 @Service
 public class PrescriptionServiceImplement implements PrescriptionService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(PrescriptionServiceImplement.class);
+
 
     private final PrescriptionRepository prescriptionRepository;
     private final AppointmentRepository appointmentRepository;
@@ -150,6 +154,8 @@ public class PrescriptionServiceImplement implements PrescriptionService {
                 .map(LabReportDto::from)
                 .toList();
 
+        LOGGER.info("security_event=clinical_summary_read actorId={} hospitalId={} appointmentId={}",
+                doctorUserId, doctor.getHospital().getId(), appointmentId);
         boolean hasRx = prescriptionRepository.existsByAppointmentId(appointmentId);
         return new PatientClinicalSummaryDto(
                 AppointmentDto.from(appointment, hasRx),
@@ -190,7 +196,10 @@ public class PrescriptionServiceImplement implements PrescriptionService {
     @Transactional(readOnly = true)
     public byte[] generatePrescriptionPdf(Long prescriptionId, UserPrincipal viewer) {
         Prescription rx = loadAndAuthorize(prescriptionId, viewer);
-        return pdfGenerator.generate(toDto(rx));
+        byte[] pdf = pdfGenerator.generate(toDto(rx));
+        LOGGER.info("security_event=prescription_pdf_read actorId={} hospitalId={} recordId={}",
+                viewer.getId(), rx.getHospital().getId(), prescriptionId);
+        return pdf;
     }
 
     private Prescription loadAndAuthorize(Long prescriptionId, UserPrincipal viewer) {

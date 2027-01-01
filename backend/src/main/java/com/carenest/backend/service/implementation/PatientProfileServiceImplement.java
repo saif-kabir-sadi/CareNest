@@ -71,9 +71,9 @@ public class PatientProfileServiceImplement implements PatientProfileService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDto<UserSummaryDto> searchHospitalPatients(Long hospitalId, String search, Pageable pageable) {
+    public PageResponseDto<UserSummaryDto> searchHospitalPatients(Long hospitalId, String search, boolean includeWalkIns, Pageable pageable) {
         String safeSearch = search == null ? "" : search.trim();
-        Page<UserSummaryDto> page = userRepository.searchHospitalPatients(hospitalId, safeSearch, pageable)
+        Page<UserSummaryDto> page = userRepository.searchHospitalPatients(hospitalId, safeSearch, includeWalkIns, java.time.Instant.now(), pageable)
                 .map(UserSummaryDto::from);
         return PageResponseDto.from(page);
     }

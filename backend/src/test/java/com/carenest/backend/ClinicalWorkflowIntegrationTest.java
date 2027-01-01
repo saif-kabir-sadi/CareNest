@@ -25,6 +25,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -257,6 +258,26 @@ class ClinicalWorkflowIntegrationTest {
                         .param("testName", "Out-of-scope report")
                         .header("Authorization", "Bearer " + labToken))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/patient/lab-access/" + hospitalId)
+                        .header("Authorization", "Bearer " + patient2Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiresAt").exists());
+        mockMvc.perform(get("/api/v1/lab/patients").param("search", "nadia")
+                        .header("Authorization", "Bearer " + labToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(patient2Id));
+        mockMvc.perform(get("/api/v1/committee/patients").param("search", "nadia")
+                        .header("Authorization", "Bearer " + committeeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(delete("/api/v1/patient/lab-access/" + hospitalId)
+                        .header("Authorization", "Bearer " + patient2Token))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/lab/patients").param("search", "nadia")
+                        .header("Authorization", "Bearer " + labToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
         MockMultipartFile invalidPdf = new MockMultipartFile(
                 "file", "invalid.pdf", "application/pdf", "Not a PDF file".getBytes(StandardCharsets.UTF_8));
         mockMvc.perform(multipart("/api/v1/lab/reports")

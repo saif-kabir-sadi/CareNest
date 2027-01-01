@@ -11,5 +11,5 @@ public interface PatientProfileService {
 
     PatientProfileDto updateMyProfile(Long userId, PatientProfileDto request);
 
-    PageResponseDto<UserSummaryDto> searchHospitalPatients(Long hospitalId, String search, Pageable pageable);
+    PageResponseDto<UserSummaryDto> searchHospitalPatients(Long hospitalId, String search, boolean includeWalkIns, Pageable pageable);
 }

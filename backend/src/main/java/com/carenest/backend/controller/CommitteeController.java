@@ -18,6 +18,8 @@ import com.carenest.backend.service.HospitalService;
 import com.carenest.backend.service.LabReportService;
 import com.carenest.backend.service.PatientProfileService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -34,6 +36,8 @@ import java.util.Map;
 @RequestMapping("/api/v1/committee")
 @PreAuthorize("hasRole('HOSPITAL_COMMITTEE')")
 public class CommitteeController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(CommitteeController.class);
+
 
     private final HospitalService hospitalService;
     private final DoctorService doctorService;
@@ -74,7 +78,10 @@ public class CommitteeController {
     @PostMapping("/doctors")
     public ResponseEntity<DoctorDto> addDoctor(@Valid @RequestBody CreateDoctorRequestDto request) {
         Long hospitalId = SecurityUtils.requireHospitalScope();
-        return ResponseEntity.status(HttpStatus.CREATED).body(doctorService.createDoctor(hospitalId, request));
+        DoctorDto result = doctorService.createDoctor(hospitalId, request);
+        LOGGER.info("security_event=doctor_account_created actorId={} hospitalId={} doctorId={}",
+                SecurityUtils.getCurrentUser().getId(), hospitalId, result.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PatchMapping("/doctors/{doctorId}/status")
@@ -82,7 +89,10 @@ public class CommitteeController {
                                                         @RequestBody Map<String, Boolean> body) {
         Long hospitalId = SecurityUtils.requireHospitalScope();
         boolean active = body.getOrDefault("active", true);
-        return ResponseEntity.ok(doctorService.updateDoctorActiveStatus(hospitalId, doctorId, active));
+        DoctorDto result = doctorService.updateDoctorActiveStatus(hospitalId, doctorId, active);
+        LOGGER.info("security_event=doctor_status_changed actorId={} hospitalId={} doctorId={} active={}",
+                SecurityUtils.getCurrentUser().getId(), hospitalId, doctorId, active);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/doctors/{doctorId}/schedules")
@@ -112,7 +122,10 @@ public class CommitteeController {
     @PostMapping("/lab-assistants")
     public ResponseEntity<UserSummaryDto> addLabAssistant(@Valid @RequestBody CreateStaffRequestDto request) {
         Long hospitalId = SecurityUtils.requireHospitalScope();
-        return ResponseEntity.status(HttpStatus.CREATED).body(doctorService.createLabAssistant(hospitalId, request));
+        UserSummaryDto result = doctorService.createLabAssistant(hospitalId, request);
+        LOGGER.info("security_event=lab_account_created actorId={} hospitalId={} accountId={}",
+                SecurityUtils.getCurrentUser().getId(), hospitalId, result.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @GetMapping("/appointments")
@@ -150,6 +163,6 @@ public class CommitteeController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Pageable pageable = PageRequest.of(page, Math.min(size, 50), Sort.by("fullName").ascending());
-        return ResponseEntity.ok(patientProfileService.searchHospitalPatients(SecurityUtils.requireHospitalScope(), search, pageable));
+        return ResponseEntity.ok(patientProfileService.searchHospitalPatients(SecurityUtils.requireHospitalScope(), search, false, pageable));
     }
 }

@@ -19,6 +19,7 @@ import com.carenest.backend.repository.UserRepository;
 import com.carenest.backend.security.UserPrincipal;
 import com.carenest.backend.service.LabReportService;
 import com.carenest.backend.service.NotificationService;
+import com.carenest.backend.service.PatientLabAccessService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -52,6 +53,7 @@ public class LabReportServiceImplement implements LabReportService {
     private final NotificationService notificationService;
     private final Path uploadRoot;
     private final ReportFileInspection inspection;
+    private final PatientLabAccessService labAccess;
 
     public LabReportServiceImplement(LabReportRepository labReportRepository,
                                        HospitalRepository hospitalRepository,
@@ -59,6 +61,7 @@ public class LabReportServiceImplement implements LabReportService {
                                        AppointmentRepository appointmentRepository,
                                        NotificationService notificationService,
                                        ReportFileInspection inspection,
+                                       PatientLabAccessService labAccess,
                                        @Value("${carenest.storage.lab-reports-dir:uploads/lab-reports}") String uploadDir) {
         this.labReportRepository = labReportRepository;
         this.hospitalRepository = hospitalRepository;
@@ -66,6 +69,7 @@ public class LabReportServiceImplement implements LabReportService {
         this.appointmentRepository = appointmentRepository;
         this.notificationService = notificationService;
         this.inspection = inspection;
+        this.labAccess = labAccess;
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
@@ -90,14 +94,11 @@ public class LabReportServiceImplement implements LabReportService {
             throw new BadRequestException("Test name is required");
         }
 
-        Hospital hospital = hospitalRepository.findById(hospitalId)
+        Hospital hospital = hospitalRepository.findById(hospitalId).filter(Hospital::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Hospital not found"));
         User assistant = userRepository.findById(labAssistantUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lab assistant not found"));
-        if (!appointmentRepository.existsByHospitalIdAndPatientIdAndStatusNot(
-                hospitalId, patientId, AppointmentStatus.CANCELLED)) {
-            throw new ForbiddenOperationException("Patient has no eligible visit at this hospital");
-        }
+        labAccess.requireEligible(patientId, hospitalId, appointmentId == null);
         User patient = userRepository.findById(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
         if (patient.getRole() != Role.PATIENT || !patient.isActive()) {
@@ -136,6 +137,9 @@ public class LabReportServiceImplement implements LabReportService {
                     Files.copy(input, staged, StandardCopyOption.REPLACE_EXISTING);
                 }
                 contentType = inspection.inspect(staged);
+                // Serialize the final eligibility check with the patient's access grant or revocation.
+                labAccess.lockActivePatient(patientId);
+                labAccess.requireEligible(patientId, hospitalId, appointmentId == null);
                 Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE);
             } finally {
                 removeFile(staged);

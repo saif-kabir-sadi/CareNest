@@ -5,8 +5,11 @@ import com.carenest.backend.dto.HospitalDto;
 import com.carenest.backend.dto.PageResponseDto;
 import com.carenest.backend.dto.UserSummaryDto;
 import com.carenest.backend.service.HospitalService;
+import com.carenest.backend.security.SecurityUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -18,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 public class PlatformAdminController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(PlatformAdminController.class);
+
 
     private final HospitalService hospitalService;
 
@@ -36,7 +41,10 @@ public class PlatformAdminController {
     @PatchMapping("/hospitals/{hospitalId}/status")
     public HospitalDto updateHospitalStatus(@PathVariable Long hospitalId,
                                             @Valid @RequestBody HospitalStatusRequest request) {
-        return hospitalService.setHospitalActive(hospitalId, request.active());
+        HospitalDto result = hospitalService.setHospitalActive(hospitalId, request.active());
+        LOGGER.info("security_event=hospital_status_changed actorId={} hospitalId={} active={}",
+                SecurityUtils.getCurrentUser().getId(), hospitalId, result.isActive());
+        return result;
     }
 
     @PostMapping("/hospitals")
@@ -53,7 +61,9 @@ public class PlatformAdminController {
     @PostMapping("/hospitals/{hospitalId}/committee")
     public ResponseEntity<UserSummaryDto> createCommitteeMember(@PathVariable Long hospitalId,
                                                                 @Valid @RequestBody CreateStaffRequestDto request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(hospitalService.createCommitteeMember(hospitalId, request));
+        UserSummaryDto result = hospitalService.createCommitteeMember(hospitalId, request);
+        LOGGER.info("security_event=committee_account_created actorId={} hospitalId={} accountId={}",
+                SecurityUtils.getCurrentUser().getId(), hospitalId, result.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 }
