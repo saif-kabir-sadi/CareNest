@@ -11,6 +11,9 @@ spring:
       ddl-auto: create-drop
 
 carenest:
+  jwt:
+    secret: ${random.uuid}${random.uuid}
+    expiration-ms: 900000
   storage:
     lab-reports-dir: target/test-uploads/lab-reports
   seed:

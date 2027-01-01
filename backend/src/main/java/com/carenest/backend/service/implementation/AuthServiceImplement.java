@@ -12,6 +12,8 @@ import com.carenest.backend.model.User;
 import com.carenest.backend.repository.PatientProfileRepository;
 import com.carenest.backend.repository.UserRepository;
 import com.carenest.backend.security.JwtService;
+import com.carenest.backend.security.GoogleAccounts;
+import org.springframework.security.authentication.BadCredentialsException;
 import com.carenest.backend.security.SecurityUtils;
 import com.carenest.backend.security.UserPrincipal;
 import com.carenest.backend.service.AuthService;
@@ -20,6 +22,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,19 +33,21 @@ public class AuthServiceImplement implements AuthService {
     private final PatientProfileRepository patientProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
-    private final JwtService jwtService;
+    private final ObjectProvider<JwtService> jwtService;
     private final boolean testBearer;
+    private final boolean production;
 
     public AuthServiceImplement(UserRepository userRepository,
                                 PatientProfileRepository patientProfileRepository,
                                 PasswordEncoder passwordEncoder,
                                 AuthenticationManager authenticationManager,
-                                JwtService jwtService, Environment environment) {
+                                ObjectProvider<JwtService> jwtService, Environment environment) {
         this.userRepository = userRepository;
         this.patientProfileRepository = patientProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.production = environment.matchesProfiles("production");
         this.testBearer = environment.matchesProfiles("test") && !environment.matchesProfiles("production")
                 && environment.getProperty("carenest.auth.test-bearer", Boolean.class, true);
     }
@@ -69,7 +74,7 @@ public class AuthServiceImplement implements AuthService {
         profile.setUser(saved);
         patientProfileRepository.save(profile);
 
-        String token = testBearer ? jwtService.generateToken(new UserPrincipal(saved)) : null;
+        String token = testBearer ? jwtService.getObject().generateToken(new UserPrincipal(saved)) : null;
         return new AuthResponseDto(token, UserSummaryDto.from(saved));
     }
 
@@ -80,10 +85,13 @@ public class AuthServiceImplement implements AuthService {
                 new UsernamePasswordAuthenticationToken(request.getEmail().trim(), request.getPassword())
         );
         UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
+        if (production && GoogleAccounts.privileged(principal.getRole())) {
+            throw new BadCredentialsException("This account requires managed sign-in");
+        }
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        String token = testBearer ? jwtService.generateToken(principal) : null;
+        String token = testBearer ? jwtService.getObject().generateToken(principal) : null;
         return new AuthResponseDto(token, UserSummaryDto.from(user));
     }
 

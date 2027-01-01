@@ -1,5 +1,6 @@
 package com.carenest.backend.security;
 
+import com.carenest.backend.model.Role;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 
 public class BrowserSessionAuthentication extends OncePerRequestFilter {
 
@@ -25,11 +27,11 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         this.users = users;
     }
 
-    public static void start(HttpServletRequest request, long userId, String email) {
+    public static void start(HttpServletRequest request, long userId, String email, Role role, Long hospitalId) {
         end(request);
         var session = request.getSession(true);
         session.setMaxInactiveInterval(Math.toIntExact(IDLE_LIMIT.toSeconds()));
-        session.setAttribute(SESSION_IDENTITY, new Identity(userId, email, Instant.now().plus(ABSOLUTE_LIMIT)));
+        session.setAttribute(SESSION_IDENTITY, new Identity(userId, email, role, hospitalId, Instant.now().plus(ABSOLUTE_LIMIT)));
     }
 
     public static void end(HttpServletRequest request) {
@@ -57,7 +59,8 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         }
         try {
             UserPrincipal user = (UserPrincipal) users.loadUserByUsername(identity.email());
-            if (!user.isEnabled() || user.getId() != identity.userId()) {
+            if (!user.isEnabled() || user.getId() != identity.userId() || user.getRole() != identity.role()
+                    || !Objects.equals(user.getHospitalId(), identity.hospitalId())) {
                 end(request);
                 return;
             }
@@ -69,5 +72,5 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         }
     }
 
-    private record Identity(long userId, String email, Instant expiresAt) implements Serializable {}
+    private record Identity(long userId, String email, Role role, Long hospitalId, Instant expiresAt) implements Serializable {}
 }

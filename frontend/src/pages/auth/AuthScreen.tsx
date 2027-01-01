@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "motion/react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
@@ -10,7 +10,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input, Label } from "@/components/ui/input"
-import { getDashboardPathForRole, useAuth } from "@/context/AuthContext"
+import { getDashboardPathForRole, googleSignInPath, useAuth, useAuthOptions } from "@/context/AuthContext"
 import { loginSchema, registerSchema } from "@/lib/schemas"
 import { extractErrorMessage } from "@/api/client"
 
@@ -20,7 +20,9 @@ const demoAccounts = [
 ] as const
 
 export default function AuthScreen() {
-  const { login, registerPatient } = useAuth()
+  const { login, registerPatient, user, loading } = useAuth()
+  const options = useAuthOptions()
+  const google = new URLSearchParams(useLocation().search).get("google")
   const [showPassword, setShowPassword] = useState(false)
   const [selectedDemo, setSelectedDemo] = useState<string>()
   const navigate = useNavigate()
@@ -40,6 +42,10 @@ export default function AuthScreen() {
   })
   const { errors, isSubmitting } = form.formState
   const { getValues, reset } = form
+
+  useEffect(() => {
+    if (google === "complete" && user) navigate(getDashboardPathForRole(user.role), { replace: true })
+  }, [google, navigate, user])
 
   useLayoutEffect(() => {
     if (previousMode.current === signup) return
@@ -150,7 +156,14 @@ export default function AuthScreen() {
                     {isSubmitting ? "Please wait." : signup ? "Create account" : "Sign in"} <ArrowRight aria-hidden="true"/>
                   </Button>
                 </form>
-                {!signup && <fieldset className="mt-6 min-w-0 rounded-md border bg-muted/45 p-3 sm:p-4">
+                {options.data?.googleEnabled && <div className="mt-4 space-y-2">
+                  <Button asChild variant="outline" className="h-11 w-full bg-card"><a href={googleSignInPath}>Continue with Google</a></Button>
+                  {google === "failed" && <p role="alert" className="text-sm text-destructive">
+                    Google sign-in could not finish. If you already have a patient account, sign in with your password and link Google in Health profile.
+                  </p>}
+                  {google === "complete" && loading && <p role="status" className="text-sm text-muted-foreground">Opening your dashboard.</p>}
+                </div>}
+                {!signup && options.data?.demoEnabled && <fieldset className="mt-6 min-w-0 rounded-md border bg-muted/45 p-3 sm:p-4">
                   <legend className="px-1 text-sm font-bold">Try a demo account</legend>
                   <p className="mb-3 text-xs leading-relaxed text-muted-foreground">Choose a role to fill the sign-in form with its demo credentials.</p>
                   <div className="flex min-w-0 flex-wrap gap-2">

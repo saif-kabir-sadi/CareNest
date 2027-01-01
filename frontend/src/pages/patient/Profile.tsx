@@ -1,3 +1,6 @@
+import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
+import { googleSignInPath, useAuthOptions } from "@/context/AuthContext"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -38,7 +41,38 @@ function ProfileForm({ data }: { data: Profile }) {
     {form.formState.errors[key] && <small role="alert">{form.formState.errors[key]?.message}</small>}
   </div>)}<Button disabled={form.formState.isSubmitting}>Save health profile</Button></form>
 }
+function GoogleLinkForm() {
+  const [password, setPassword] = useState("")
+  const [pending, setPending] = useState(false)
+  const [params] = useSearchParams()
+  return <section className="mt-5 space-y-3 rounded-md border bg-card p-5" aria-labelledby="google-account-title">
+    <h2 id="google-account-title" className="font-bold">Google sign-in</h2>
+    {params.get("google") === "linked" && <p role="status" className="text-sm text-muted-foreground">Google account linked.</p>}
+    <p className="text-sm text-muted-foreground">Link a Google account that uses the same email as your CareNest account.</p>
+    <form className="grid max-w-sm gap-2" onSubmit={async event => {
+      event.preventDefault()
+      setPending(true)
+      try {
+        await api.post("/auth/google/link", { password })
+        window.location.assign(googleSignInPath)
+      } catch (error) {
+        toast.error(extractErrorMessage(error, "Unable to link your Google account."))
+        setPending(false)
+      }
+    }}>
+      <Label htmlFor="google-link-password">Current CareNest password</Label>
+      <Input id="google-link-password" type="password" autoComplete="current-password" required value={password}
+        onChange={event => setPassword(event.target.value)} disabled={pending}/>
+      <Button disabled={pending || !password} variant="outline">Link Google account</Button>
+    </form>
+  </section>
+}
+
 export default function Profile() {
   const query = useRecord<Profile>("/patient/profile")
-  return <><PageHeader title="Health profile"/><QueryState query={query}>{query.data && <ProfileForm data={query.data}/>}</QueryState></>
+  const options = useAuthOptions()
+  return <><PageHeader title="Health profile"/>
+    <QueryState query={query}>{query.data && <ProfileForm data={query.data}/>}</QueryState>
+    {options.data?.googleEnabled && <GoogleLinkForm/>}
+  </>
 }

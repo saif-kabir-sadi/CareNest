@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import axios from "axios"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import api from "@/api/client"
 import { navigation, type Role } from "@/config/navigation"
 
@@ -83,4 +83,15 @@ export function useAuth() {
 
 export function getDashboardPathForRole(role: Role) {
   return navigation[role]?.[0]?.to ?? "/"
+}
+
+export const googleSignInPath = "/api/oauth2/authorization/google"
+
+export function useAuthOptions() {
+  return useQuery({
+    queryKey: ["auth", "options"],
+    queryFn: async ({ signal }) =>
+      (await api.get<{ googleEnabled: boolean; demoEnabled: boolean }>("/auth/options", { signal })).data,
+    staleTime: 5 * 60 * 1000,
+  })
 }

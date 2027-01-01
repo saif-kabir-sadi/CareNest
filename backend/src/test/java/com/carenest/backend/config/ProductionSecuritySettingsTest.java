@@ -11,7 +11,7 @@ class ProductionSecuritySettingsTest {
     void rejectsMissingProductionSecrets() {
         assertThatThrownBy(() -> new ProductionSecuritySettings(new MockEnvironment()).checkProductionSettings())
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_SECRET");
+                .hasMessageContaining("DB_URL");
     }
 
     @Test
@@ -33,9 +33,13 @@ class ProductionSecuritySettingsTest {
     }
 
     private MockEnvironment safeEnvironment() {
-        return new MockEnvironment()
-                .withProperty("JWT_SECRET", "unit-test-placeholder-for-production-secret")
-                .withProperty("carenest.jwt.secret", "${JWT_SECRET}")
+        var environment = new MockEnvironment();
+        environment.setActiveProfiles("production", "google");
+        return environment
+                .withProperty("GOOGLE_OAUTH_CLIENT_ID", "test-client-id")
+                .withProperty("GOOGLE_OAUTH_CLIENT_SECRET", "test-client-secret-for-unit-test")
+                .withProperty("GOOGLE_WORKSPACE_DOMAIN", "carenest.example")
+                .withProperty("GOOGLE_OAUTH_REDIRECT_URI", "https://carenest.example/api/login/oauth2/code/google")
                 .withProperty("DB_URL", "jdbc:postgresql://internal.example/carenest")
                 .withProperty("DB_USERNAME", "carenest_app")
                 .withProperty("DB_PASSWORD", "unit-test-database-password")

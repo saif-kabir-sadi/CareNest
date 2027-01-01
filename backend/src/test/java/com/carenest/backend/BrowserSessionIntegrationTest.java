@@ -15,9 +15,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "carenest.auth.test-bearer=false")
+@SpringBootTest(properties = {
+        "carenest.auth.test-bearer=false",
+        "spring.security.oauth2.client.registration.google.client-id=local-test-client",
+        "spring.security.oauth2.client.registration.google.client-secret=local-test-secret",
+        "spring.security.oauth2.client.registration.google.redirect-uri=http://localhost:5173/api/login/oauth2/code/google",
+        "spring.security.oauth2.client.registration.google.scope=openid,email,profile"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class BrowserSessionIntegrationTest {
@@ -61,6 +70,19 @@ class BrowserSessionIntegrationTest {
         users.save(user);
         mvc.perform(get("/api/v1/auth/me").session(active)).andExpect(status().isUnauthorized());
         assertThat(active.isInvalid()).isTrue();
+    }
+
+    @Test
+    void startsGoogleLoginWithStateNonceAndPkce() throws Exception {
+        mvc.perform(get("/api/v1/auth/options"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.googleEnabled").value(true));
+        mvc.perform(get("/api/oauth2/authorization/google"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", allOf(
+                        containsString("https://accounts.google.com/o/oauth2/v2/auth?"),
+                        containsString("state="), containsString("nonce="),
+                        containsString("code_challenge_method=S256"),
+                        containsString("client_id=local-test-client"))));
     }
 
     private String csrf(MockHttpSession session) throws Exception {

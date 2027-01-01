@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 
 @Configuration
 @Profile("production")
@@ -20,13 +19,6 @@ class ProductionSecuritySettings {
 
     @PostConstruct
     void checkProductionSettings() {
-        String jwtSecret = required("JWT_SECRET");
-        if (jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32
-                || jwtSecret.startsWith("CareNestSuperSecureJwtKey")
-                || !jwtSecret.equals(environment.getProperty("carenest.jwt.secret"))) {
-            throw new IllegalStateException("Production requires a non-default JWT_SECRET of at least 32 bytes");
-        }
-
         String databaseUrl = required("DB_URL");
         String databaseUser = required("DB_USERNAME");
         String databasePassword = required("DB_PASSWORD");
@@ -51,9 +43,20 @@ class ProductionSecuritySettings {
         if (!origins.equals(environment.getProperty("carenest.cors.allowed-origins"))) {
             throw new IllegalStateException("Production origins must match CORS_ALLOWED_ORIGINS");
         }
+        String callback = required("GOOGLE_OAUTH_REDIRECT_URI");
+        String domain = required("GOOGLE_WORKSPACE_DOMAIN");
+        boolean callbackMatchesOrigin = false;
         for (String origin : origins.split(",", -1)) {
-            validateOrigin(origin.strip());
+            String allowedOrigin = origin.strip();
+            validateOrigin(allowedOrigin);
+            callbackMatchesOrigin |= callback.equals(allowedOrigin + "/api/login/oauth2/code/google");
         }
+        if (!environment.matchesProfiles("google") || !callbackMatchesOrigin
+                || !domain.matches("[a-zA-Z0-9][a-zA-Z0-9.-]*[.][a-zA-Z]{2,63}")) {
+            throw new IllegalStateException("Production requires Google Workspace and a registered HTTPS callback");
+        }
+        required("GOOGLE_OAUTH_CLIENT_ID");
+        required("GOOGLE_OAUTH_CLIENT_SECRET");
     }
 
     private String required(String key) {

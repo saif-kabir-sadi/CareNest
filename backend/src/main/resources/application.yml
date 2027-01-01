@@ -48,9 +48,6 @@ spring:
     type: caffeine
 
 carenest:
-  jwt:
-    secret: ${JWT_SECRET:${random.uuid}${random.uuid}}
-    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   storage:
     lab-reports-dir: ${LAB_REPORTS_DIR:uploads/lab-reports}
   cors:

@@ -3,7 +3,10 @@ package com.carenest.backend.config;
 import com.carenest.backend.security.JwtAuthenticationFilter;
 import com.carenest.backend.security.BrowserSessionAuthentication;
 import com.carenest.backend.security.CustomUserDetailsService;
+import com.carenest.backend.security.GoogleLoginFlow;
+import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -30,14 +33,14 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectProvider<JwtAuthenticationFilter> jwtAuthenticationFilter;
     private final boolean production;
     private final boolean testBearer;
 
     @Value("${carenest.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
     private String allowedOrigins;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, Environment environment) {
+    public SecurityConfig(ObjectProvider<JwtAuthenticationFilter> jwtAuthenticationFilter, Environment environment) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.production = environment.matchesProfiles("production");
         this.testBearer = environment.matchesProfiles("test") && !environment.matchesProfiles("production")
@@ -45,12 +48,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, CustomUserDetailsService users) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CustomUserDetailsService users, GoogleLoginFlow google) throws Exception {
         if (testBearer) {
             http.csrf(AbstractHttpConfigurer::disable)
-                    .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                    .addFilterBefore(jwtAuthenticationFilter.getObject(), UsernamePasswordAuthenticationFilter.class);
         }
         http
+                .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
                 .cors(Customizer.withDefaults())
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -64,6 +68,9 @@ public class SecurityConfig {
                             "/api/v1/auth/register",
                             "/api/v1/auth/login",
                             "/api/v1/auth/csrf",
+                            "/api/v1/auth/options",
+                            "/api/oauth2/authorization/google",
+                            "/api/login/oauth2/code/google",
                             "/api/v1/public/**"
                     ).permitAll();
                     if (production) {
@@ -79,6 +86,7 @@ public class SecurityConfig {
                             policy.policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'none'"))
                     .referrerPolicy(Customizer.withDefaults()));
         }
+        google.configure(http);
         return http.build();
     }
 
