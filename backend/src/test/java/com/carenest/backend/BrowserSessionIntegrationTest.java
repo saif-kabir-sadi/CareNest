@@ -3,6 +3,10 @@ package com.carenest.backend;
 import com.carenest.backend.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,10 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
         "carenest.auth.test-bearer=false",
+        "RECOVERY_FROM_EMAIL=noreply@carenest.test",
+        "RECOVERY_PUBLIC_ORIGIN=https://carenest.test",
         "spring.security.oauth2.client.registration.google.client-id=local-test-client",
         "spring.security.oauth2.client.registration.google.client-secret=local-test-secret",
         "spring.security.oauth2.client.registration.google.redirect-uri=http://localhost:5173/api/login/oauth2/code/google",
@@ -34,6 +42,7 @@ class BrowserSessionIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired UserRepository users;
+    @MockitoBean JavaMailSender mail;
 
     @Test
     void browserSessionsRequireCsrfRotateAtLoginAndRevokeOnLogoutOrDeactivation() throws Exception {
@@ -83,6 +92,44 @@ class BrowserSessionIntegrationTest {
                         containsString("state="), containsString("nonce="),
                         containsString("code_challenge_method=S256"),
                         containsString("client_id=local-test-client"))));
+    }
+
+    @Test
+    void recoveryUsesOneTimeEmailLinkAndRevokesThePreviousSession() throws Exception {
+        MockHttpSession registration = new MockHttpSession();
+        var account = mvc.perform(post("/api/v1/auth/register").session(registration)
+                        .header("X-CSRF-TOKEN", csrf(registration)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Recovery Test","email":"recovery@carenest.test","password":"initial-password"}
+                                """))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.credentialStamp").doesNotExist()).andReturn();
+        var oldSession = (MockHttpSession) account.getRequest().getSession(false);
+        MockHttpSession recovery = new MockHttpSession();
+        mvc.perform(post("/api/v1/auth/recovery").session(recovery).header("X-CSRF-TOKEN", csrf(recovery))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"email":"recovery@carenest.test"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        var message = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail, timeout(6000)).send(message.capture());
+        var link = java.util.regex.Pattern.compile("/reset-password#token=([A-Za-z0-9_-]{43})")
+                .matcher(message.getValue().getText());
+        assertThat(link.find()).isTrue();
+        String body = mapper.writeValueAsString(java.util.Map.of("token", link.group(1), "password", "new-patient-password"));
+
+        mvc.perform(post("/api/v1/auth/recovery/reset").session(recovery).header("X-CSRF-TOKEN", csrf(recovery))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/auth/recovery/reset").session(recovery).header("X-CSRF-TOKEN", csrf(recovery))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/auth/me").session(oldSession)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/login").session(recovery).header("X-CSRF-TOKEN", csrf(recovery))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"email":"recovery@carenest.test","password":"new-patient-password"}
+                                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.credentialStamp").doesNotExist());
     }
 
     private String csrf(MockHttpSession session) throws Exception {

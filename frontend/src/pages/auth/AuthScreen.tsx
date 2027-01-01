@@ -156,6 +156,10 @@ export default function AuthScreen() {
                     {isSubmitting ? "Please wait." : signup ? "Create account" : "Sign in"} <ArrowRight aria-hidden="true"/>
                   </Button>
                 </form>
+                {!signup && options.data?.passwordRecoveryEnabled &&
+                  <Link to="/recover-password" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+                    Forgot patient password?
+                  </Link>}
                 {options.data?.googleEnabled && <div className="mt-4 space-y-2">
                   <Button asChild variant="outline" className="h-11 w-full bg-card"><a href={googleSignInPath}>Continue with Google</a></Button>
                   {google === "failed" && <p role="alert" className="text-sm text-destructive">

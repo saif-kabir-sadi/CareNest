@@ -5,6 +5,7 @@ import com.carenest.backend.dto.LoginRequestDto;
 import com.carenest.backend.dto.RegisterRequestDto;
 import com.carenest.backend.dto.UserSummaryDto;
 import com.carenest.backend.service.AuthService;
+import com.carenest.backend.service.PasswordRecoveryService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import jakarta.validation.constraints.NotBlank;
@@ -26,19 +27,22 @@ public class AuthController {
     private final AuthService authService;
     private final SignInThrottle throttle;
     private final GoogleLoginFlow google;
+    private final PasswordRecoveryService recovery;
 
     @Value("${carenest.seed.enabled:false}")
     private boolean demoEnabled;
 
-    public AuthController(AuthService authService, SignInThrottle throttle, GoogleLoginFlow google) {
+    public AuthController(AuthService authService, SignInThrottle throttle, GoogleLoginFlow google, PasswordRecoveryService recovery) {
         this.authService = authService;
         this.throttle = throttle;
         this.google = google;
+        this.recovery = recovery;
     }
 
     @GetMapping("/options")
     public Map<String, Boolean> options() {
-        return Map.of("googleEnabled", google.enabled(), "demoEnabled", demoEnabled);
+        return Map.of("googleEnabled", google.enabled(), "demoEnabled", demoEnabled,
+                "passwordRecoveryEnabled", recovery.enabled());
     }
 
     record GoogleLinkRequest(@NotBlank @Size(max = 72) String password) {}
@@ -64,7 +68,7 @@ public class AuthController {
         throttle.check("register", http.getRemoteAddr(), 15);
         AuthResponseDto result = authService.registerPatient(request);
         BrowserSessionAuthentication.start(http, result.getUser().getId(), result.getUser().getEmail(),
-                result.getUser().getRole(), result.getUser().getHospitalId());
+                result.getUser().getRole(), result.getUser().getHospitalId(), result.credentialStamp());
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
@@ -73,7 +77,7 @@ public class AuthController {
         throttle.check("login", http.getRemoteAddr(), 30);
         AuthResponseDto result = authService.login(request);
         BrowserSessionAuthentication.start(http, result.getUser().getId(), result.getUser().getEmail(),
-                result.getUser().getRole(), result.getUser().getHospitalId());
+                result.getUser().getRole(), result.getUser().getHospitalId(), result.credentialStamp());
         return ResponseEntity.ok(result);
     }
 

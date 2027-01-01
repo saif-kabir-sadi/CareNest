@@ -1,6 +1,7 @@
 package com.carenest.backend.config;
 
 import com.carenest.backend.security.JwtAuthenticationFilter;
+import com.carenest.backend.exception.BadRequestException;
 import com.carenest.backend.security.BrowserSessionAuthentication;
 import com.carenest.backend.security.CustomUserDetailsService;
 import com.carenest.backend.security.GoogleLoginFlow;
@@ -26,6 +27,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 
@@ -69,6 +71,8 @@ public class SecurityConfig {
                             "/api/v1/auth/login",
                             "/api/v1/auth/csrf",
                             "/api/v1/auth/options",
+                            "/api/v1/auth/recovery",
+                            "/api/v1/auth/recovery/reset",
                             "/api/oauth2/authorization/google",
                             "/api/login/oauth2/code/google",
                             "/api/v1/public/**"
@@ -92,7 +96,16 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(production ? 12 : 10) {
+            @Override
+            public String encode(CharSequence password) {
+                if (production && (password.length() < 12
+                        || password.toString().getBytes(StandardCharsets.UTF_8).length > 72)) {
+                    throw new BadRequestException("Use a password of at least 12 characters and at most 72 UTF-8 bytes");
+                }
+                return super.encode(password);
+            }
+        };
     }
 
     @Bean

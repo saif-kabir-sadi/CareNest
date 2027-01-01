@@ -17,9 +17,12 @@ public class SignInThrottle {
             .build();
 
     public void check(String endpoint, String clientAddress, int limit) {
-        int count = attempts.get(endpoint + ":" + clientAddress, ignored -> new AtomicInteger()).incrementAndGet();
-        if (count > limit) {
+        if (!allow(endpoint, clientAddress, limit)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Try again in a minute");
         }
+    }
+
+    public boolean allow(String endpoint, String key, int limit) {
+        return attempts.get(endpoint + ":" + key, ignored -> new AtomicInteger()).incrementAndGet() <= limit;
     }
 }

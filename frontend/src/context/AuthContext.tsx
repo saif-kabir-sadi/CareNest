@@ -91,7 +91,7 @@ export function useAuthOptions() {
   return useQuery({
     queryKey: ["auth", "options"],
     queryFn: async ({ signal }) =>
-      (await api.get<{ googleEnabled: boolean; demoEnabled: boolean }>("/auth/options", { signal })).data,
+      (await api.get<{ googleEnabled: boolean; demoEnabled: boolean; passwordRecoveryEnabled: boolean }>("/auth/options", { signal })).data,
     staleTime: 5 * 60 * 1000,
   })
 }

@@ -27,11 +27,11 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         this.users = users;
     }
 
-    public static void start(HttpServletRequest request, long userId, String email, Role role, Long hospitalId) {
+    public static void start(HttpServletRequest request, long userId, String email, Role role, Long hospitalId, String credentialStamp) {
         end(request);
         var session = request.getSession(true);
         session.setMaxInactiveInterval(Math.toIntExact(IDLE_LIMIT.toSeconds()));
-        session.setAttribute(SESSION_IDENTITY, new Identity(userId, email, role, hospitalId, Instant.now().plus(ABSOLUTE_LIMIT)));
+        session.setAttribute(SESSION_IDENTITY, new Identity(userId, email, role, hospitalId, credentialStamp, Instant.now().plus(ABSOLUTE_LIMIT)));
     }
 
     public static void end(HttpServletRequest request) {
@@ -60,7 +60,8 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         try {
             UserPrincipal user = (UserPrincipal) users.loadUserByUsername(identity.email());
             if (!user.isEnabled() || user.getId() != identity.userId() || user.getRole() != identity.role()
-                    || !Objects.equals(user.getHospitalId(), identity.hospitalId())) {
+                    || !Objects.equals(user.getHospitalId(), identity.hospitalId())
+                    || !identity.credentialStamp().equals(CredentialStamp.sha256(user.getPassword()))) {
                 end(request);
                 return;
             }
@@ -72,5 +73,5 @@ public class BrowserSessionAuthentication extends OncePerRequestFilter {
         }
     }
 
-    private record Identity(long userId, String email, Role role, Long hospitalId, Instant expiresAt) implements Serializable {}
+    private record Identity(long userId, String email, Role role, Long hospitalId, String credentialStamp, Instant expiresAt) implements Serializable {}
 }

@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/layouts/ProtectedRoute"
 const HomePage = lazy(() => import('./pages/HomePage'));
 const HospitalDetailPage = lazy(() => import('./pages/HospitalDetailPage'));
 const AuthScreen = lazy(() => import("@/pages/auth/AuthScreen"))
+const PasswordRecovery = lazy(() => import("@/pages/auth/PasswordRecovery"))
 
 const Overview = lazy(() => import("@/pages/patient/Overview"))
 const Appointments = lazy(() => import("@/pages/patient/Appointments"))
@@ -42,6 +43,8 @@ export default function App() {
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/hospitals/:hospitalId" element={<HospitalDetailPage />} />
+            <Route path="/recover-password" element={<PasswordRecovery />} />
+            <Route path="/reset-password" element={<PasswordRecovery />} />
             <Route element={<AuthScreen/>}>
               <Route path="/login" />
               <Route path="/register" />

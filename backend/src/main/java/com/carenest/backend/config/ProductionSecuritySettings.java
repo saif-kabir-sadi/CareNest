@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 
 import java.net.URI;
+import java.nio.file.Path;
 
 @Configuration
 @Profile("production")
@@ -23,6 +24,7 @@ class ProductionSecuritySettings {
         String databaseUser = required("DB_USERNAME");
         String databasePassword = required("DB_PASSWORD");
         if (!databaseUrl.startsWith("jdbc:postgresql:") || "carenest123".equals(databasePassword)
+                || "postgres".equalsIgnoreCase(databaseUser)
                 || !databaseUrl.equals(environment.getProperty("spring.datasource.url"))
                 || !databaseUser.equals(environment.getProperty("spring.datasource.username"))
                 || !databasePassword.equals(environment.getProperty("spring.datasource.password"))) {
@@ -37,6 +39,11 @@ class ProductionSecuritySettings {
                 || environment.getProperty("springdoc.swagger-ui.enabled", Boolean.class, true)
                 || environment.matchesProfiles("dev-h2", "test")) {
             throw new IllegalStateException("Production requires schema validation and forbids demo, test and API explorer settings");
+        }
+
+        String storage = required("LAB_REPORTS_DIR");
+        if (!Path.of(storage).isAbsolute() || !storage.equals(environment.getProperty("carenest.storage.lab-reports-dir"))) {
+            throw new IllegalStateException("Production requires an absolute LAB_REPORTS_DIR on private storage");
         }
 
         String origins = required("CORS_ALLOWED_ORIGINS");
@@ -57,6 +64,15 @@ class ProductionSecuritySettings {
         }
         required("GOOGLE_OAUTH_CLIENT_ID");
         required("GOOGLE_OAUTH_CLIENT_SECRET");
+        String recoveryOrigin = required("RECOVERY_PUBLIC_ORIGIN");
+        validateOrigin(recoveryOrigin);
+        if (!callback.equals(recoveryOrigin + "/api/login/oauth2/code/google")) {
+            throw new IllegalStateException("Password reset links must use the production application origin");
+        }
+        required("RECOVERY_FROM_EMAIL");
+        required("SMTP_HOST");
+        required("SMTP_USERNAME");
+        required("SMTP_PASSWORD");
     }
 
     private String required(String key) {

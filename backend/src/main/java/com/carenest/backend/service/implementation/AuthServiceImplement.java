@@ -13,6 +13,7 @@ import com.carenest.backend.repository.PatientProfileRepository;
 import com.carenest.backend.repository.UserRepository;
 import com.carenest.backend.security.JwtService;
 import com.carenest.backend.security.GoogleAccounts;
+import com.carenest.backend.security.CredentialStamp;
 import org.springframework.security.authentication.BadCredentialsException;
 import com.carenest.backend.security.SecurityUtils;
 import com.carenest.backend.security.UserPrincipal;
@@ -75,7 +76,7 @@ public class AuthServiceImplement implements AuthService {
         patientProfileRepository.save(profile);
 
         String token = testBearer ? jwtService.getObject().generateToken(new UserPrincipal(saved)) : null;
-        return new AuthResponseDto(token, UserSummaryDto.from(saved));
+        return new AuthResponseDto(token, UserSummaryDto.from(saved), CredentialStamp.sha256(saved.getPasswordHash()));
     }
 
     @Override
@@ -92,7 +93,7 @@ public class AuthServiceImplement implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         String token = testBearer ? jwtService.getObject().generateToken(principal) : null;
-        return new AuthResponseDto(token, UserSummaryDto.from(user));
+        return new AuthResponseDto(token, UserSummaryDto.from(user), CredentialStamp.sha256(principal.getPassword()));
     }
 
     @Override
